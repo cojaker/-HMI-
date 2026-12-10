@@ -1,0 +1,85 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Keil 构建",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".\\_keil-cli.ps1",
+        "-Action",
+        "build",
+        "-Root",
+        "."
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Keil 重新构建",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".\\_keil-cli.ps1",
+        "-Action",
+        "rebuild",
+        "-Root",
+        "."
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Keil 清理",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".\\_keil-cli.ps1",
+        "-Action",
+        "clean",
+        "-Root",
+        "."
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Keil 烧录",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        ".\\_keil-cli.ps1",
+        "-Action",
+        "flash",
+        "-Root",
+        "."
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [],
+      "dependsOn": "Keil 构建"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# ---- Keil 编译产物 ----
+Project/Output/
+Project/Listings/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.lst
+*.map
+*.lnp
+*.dep
+*.iex
+*.sct
+*.uvguix.*
+
+# ---- 日志与备份 ----
+Project/JLinkLog.txt
+*.log
+*.bak
+*.bak_*
+
+# ---- 工具与临时目录 ----
+.uploads/
+.embeddedskills/
+
+# ---- 本地交接文档（不入库） ----
+HANDOFF.md
