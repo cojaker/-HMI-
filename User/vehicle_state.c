@@ -2,10 +2,11 @@
 #include "can_bus.h"
 #include "systick.h"
 #include "usart.h"
+#include "led.h"
 
 static vehicle_state_struct vehicle;
 
-//°Ñ¡°³¬³ö·¶Î§µÄÊäÈë¡±¼Ğ»ØºÏ·¨Çø¼ä£¬±ÜÃâ°Ñ·Ç·¨Öµ·¢ÉÏ×ÜÏß
+//æŠŠâ€œè¶…å‡ºèŒƒå›´çš„è¾“å…¥â€å¤¹å›åˆæ³•åŒºé—´ï¼Œé¿å…æŠŠéæ³•å€¼å‘ä¸Šæ€»çº¿
 static uint8_t clamp_u8(int16_t value,uint8_t min,uint8_t max){
 	if(value < (int16_t)min){
 		return min;
@@ -16,7 +17,7 @@ static uint8_t clamp_u8(int16_t value,uint8_t min,uint8_t max){
 	return (uint8_t)value;
 }
 
-//7 ¸öÓïÒå×Ö¶ÎÖğÏî±È½Ï£ºÄ¿±êÎÂ¶È¡¢·çÁ¿¡¢³ö·ç¡¢ÖÆÀä¡¢ÄÚÑ­»·¡¢×ùÒÎ¼ÓÈÈ¡¢ÔÄ¶ÁµÆ
+//7 ä¸ªè¯­ä¹‰å­—æ®µé€é¡¹æ¯”è¾ƒï¼šç›®æ ‡æ¸©åº¦ã€é£é‡ã€å‡ºé£ã€åˆ¶å†·ã€å†…å¾ªç¯ã€åº§æ¤…åŠ çƒ­ã€é˜…è¯»ç¯
 static uint8_t Vehicle_State_FieldsMatch(const can_body_status_struct *body){
 	if(body->target_temp_raw != vehicle.last_ac.target_temp_x2){
 		return 0;
@@ -42,7 +43,7 @@ static uint8_t Vehicle_State_FieldsMatch(const can_body_status_struct *body){
 	return 1;
 }
 
-//Ä¬ÈÏ¿Õµ÷×´Ì¬£º24.0¡æ¡¢·çÁ¿ 3¡¢´µÃæ¡¢ÖÆÀä¿ª
+//é»˜è®¤ç©ºè°ƒçŠ¶æ€ï¼š24.0â„ƒã€é£é‡ 3ã€å¹é¢ã€åˆ¶å†·å¼€
 static void Vehicle_State_Default(void){
 	vehicle.last_ac.target_temp_x2 = 48;
 	vehicle.last_ac.fan_speed = 3;
@@ -54,7 +55,7 @@ static void Vehicle_State_Default(void){
 	vehicle.last_ac.seq = 0;
 }
 
-//Çå¿ÕÈ«¾Ö×´Ì¬²¢ÖÃÄ¬ÈÏ¿Õµ÷²ÎÊı
+//æ¸…ç©ºå…¨å±€çŠ¶æ€å¹¶ç½®é»˜è®¤ç©ºè°ƒå‚æ•°
 void Vehicle_State_Init(void){
 	uint8_t *raw = (uint8_t *)&vehicle;
 	uint32_t i;
@@ -66,14 +67,14 @@ void Vehicle_State_Init(void){
 	vehicle.ack_state = VEHICLE_ACK_READY;
 }
 
-//½âÎöÒ»Ö¡£º0x301 Ë¢³µÉí×´Ì¬²¢²ÎÓëÈ·ÈÏ±È¶Ô£¬0x302 Ë¢ĞĞÊ»×´Ì¬
+//è§£æä¸€å¸§ï¼š0x301 åˆ·è½¦èº«çŠ¶æ€å¹¶å‚ä¸ç¡®è®¤æ¯”å¯¹ï¼Œ0x302 åˆ·è¡Œé©¶çŠ¶æ€
 static void Vehicle_State_OnFrame(const can_bus_frame_struct *frame){
 	can_body_status_struct body;
 	can_drive_status_struct drive;
 
 	if(frame->id == CAN_ID_BODY_STATUS){
 		if(CAN_Proto_Decode_BodyStatus(frame,&body) != CAN_PROTO_OK){
-			return;//·Ç·¨Ö¡²»Ğ´×´Ì¬
+			return;//éæ³•å¸§ä¸å†™çŠ¶æ€
 		}
 		vehicle.body = body;
 		vehicle.body_valid = 1;
@@ -81,11 +82,11 @@ static void Vehicle_State_OnFrame(const can_bus_frame_struct *frame){
 		vehicle.last_status_ms = SYSTICK_Get_Ms();
 
 		if(vehicle.can_connected == 0){
-			vehicle.can_connected = 1;//Ö»ÖÃÎ»£¬²»»ØÂä
+			vehicle.can_connected = 1;//åªç½®ä½ï¼Œä¸å›è½
 		}
 		vehicle.can_timeout = 0;
 
-		//µÈ´ıÈ·ÈÏÆÚ¼ä£¬ÊÕµ½×´Ì¬Ö¡¾ÍÖğ×Ö¶Î±È¶Ô
+		//ç­‰å¾…ç¡®è®¤æœŸé—´ï¼Œæ”¶åˆ°çŠ¶æ€å¸§å°±é€å­—æ®µæ¯”å¯¹
 		if(vehicle.ack_state == VEHICLE_ACK_WAIT){
 			if(Vehicle_State_FieldsMatch(&body)){
 				vehicle.ack_state = VEHICLE_ACK_CONFIRMED;
@@ -114,7 +115,7 @@ static void Vehicle_State_OnFrame(const can_bus_frame_struct *frame){
 	}
 }
 
-//ÖÜÆÚÈÎÎñ£¨10ms£©£ºÊÕÖ¡¡¢ÅĞ 1.2s ³¬Ê±¡¢ÅĞ 500ms È·ÈÏ³¬Ê±
+//å‘¨æœŸä»»åŠ¡ï¼ˆ10msï¼‰ï¼šæ”¶å¸§ã€åˆ¤ 1.2s è¶…æ—¶ã€åˆ¤ 500ms ç¡®è®¤è¶…æ—¶
 void Vehicle_State_Poll(void){
 	can_bus_frame_struct frame;
 	uint32_t now = SYSTICK_Get_Ms();
@@ -139,7 +140,7 @@ void Vehicle_State_Poll(void){
 	}
 }
 
-//·¢ 0x201£ºĞòºÅ×ÔÔö£¬½øÈë 500ms µÈ´ı
+//å‘ 0x201ï¼šåºå·è‡ªå¢ï¼Œè¿›å…¥ 500ms ç­‰å¾…
 uint8_t Vehicle_State_Send_AC(void){
 	can_bus_frame_struct frame;
 	uint8_t ret;
@@ -174,15 +175,20 @@ uint8_t Vehicle_State_Send_AC(void){
 	return 0;
 }
 
-//ÎÂ¶È°´ 0.5¡æ ²½½ø£ºraw = Ä¿±êÎÂ¶È¡Á2£¬·¶Î§ 32~60
-void Vehicle_State_Temp_Step(int8_t step_x2){
+//ç›®æ ‡æ¸©åº¦æŒ‰ 0.5â„ƒ æ­¥è¿›ï¼Œraw = ç›®æ ‡æ¸©åº¦Ã—2ï¼ŒèŒƒå›´ 32~60ï¼›åˆ°è¾¹ç•Œè¿”å› 0
+uint8_t Vehicle_State_Temp_Bump(int8_t step_x2){
 	int16_t next = (int16_t)vehicle.last_ac.target_temp_x2 + step_x2;
+	uint8_t clamped = clamp_u8(next,CAN_TEMP_TARGET_MIN,CAN_TEMP_TARGET_MAX);
 
-	vehicle.last_ac.target_temp_x2 = clamp_u8(next,CAN_TEMP_TARGET_MIN,CAN_TEMP_TARGET_MAX);
+	if(clamped == vehicle.last_ac.target_temp_x2){
+		return 0;
+	}
+	vehicle.last_ac.target_temp_x2 = clamped;
+	return 1;
 }
 
-//·çÁ¿ 1~7 Ñ­»·
-void Vehicle_State_Fan_Step(int8_t step){
+//é£é‡ 1~7ï¼šåŠ æ»¡åå›åˆ° 1ï¼Œå‡å°‘åˆ° 0 åå›åˆ° 7
+uint8_t Vehicle_State_Fan_Bump(int8_t step){
 	int16_t next = (int16_t)vehicle.last_ac.fan_speed + step;
 
 	if(next > (int16_t)CAN_FAN_MAX){
@@ -192,9 +198,54 @@ void Vehicle_State_Fan_Step(int8_t step){
 		next = CAN_FAN_MAX;
 	}
 	vehicle.last_ac.fan_speed = (uint8_t)next;
+	return 1;
 }
 
-//¼İÊ»ÃüÁîÖ¡£ºDay2 Ö»Ìá¹©¿É·¢ËÍ½Ó¿Ú£¬²»½Ó°´¼ü
+//å‡ºé£æ¨¡å¼å¾ªç¯ï¼šå¹é¢ â†’ å¹è„š â†’ é™¤éœœ â†’ å¹é¢
+uint8_t Vehicle_State_Blow_Next(void){
+	vehicle.last_ac.flags.blow_mode++;
+	if(vehicle.last_ac.flags.blow_mode > CAN_BLOW_MAX){
+		vehicle.last_ac.flags.blow_mode = 0;
+	}
+	return 1;
+}
+
+uint8_t Vehicle_State_Cooling_Toggle(void){
+	vehicle.last_ac.flags.cooling = vehicle.last_ac.flags.cooling ? 0U : 1U;
+	return 1;
+}
+
+uint8_t Vehicle_State_Recirc_Toggle(void){
+	vehicle.last_ac.flags.recirculate = vehicle.last_ac.flags.recirculate ? 0U : 1U;
+	return 1;
+}
+
+//åº§æ¤…åŠ çƒ­ 0~3ï¼Œåˆ°è¾¹ç•Œè¿”å› 0ï¼ˆä¸å‘å¸§ï¼‰
+uint8_t Vehicle_State_Seat_Bump(int8_t step){
+	int16_t next = (int16_t)vehicle.last_ac.flags.seat_heat + step;
+	uint8_t clamped = clamp_u8(next,0,CAN_SEAT_MAX);
+
+	if(clamped == vehicle.last_ac.flags.seat_heat){
+		return 0;
+	}
+	vehicle.last_ac.flags.seat_heat = clamped;
+	return 1;
+}
+
+//é˜…è¯»ç¯ï¼šçŠ¶æ€ä½ + æ¿ä¸Š LED1 åŒæ­¥
+uint8_t Vehicle_State_ReadingLight_Toggle(void){
+	vehicle.last_ac.flags.reading_light = vehicle.last_ac.flags.reading_light ? 0U : 1U;
+	LED_Set(LED_ID_1,vehicle.last_ac.flags.reading_light);
+	return 1;
+}
+
+//æ¢å¤é»˜è®¤ç©ºè°ƒå‚æ•°ï¼šå›åˆ° 24.0â„ƒã€é£é‡ 3ã€å¹é¢ã€åˆ¶å†·å¼€ã€ç¯ç­
+void Vehicle_State_Reset_AC(void){
+	Vehicle_State_Default();
+	LED_Set(LED_ID_1,0);
+}
+
+//é©¾é©¶å‘½ä»¤å¸§ï¼šDay3 åªç”¨äºè½¦è¾†é¡µçš„åŠ é€Ÿ/å‡é€ŸæŒ‰é’®
 uint8_t Vehicle_State_Send_DriveCmd(uint8_t cmd){
 	can_drive_cmd_struct command;
 	can_bus_frame_struct frame;

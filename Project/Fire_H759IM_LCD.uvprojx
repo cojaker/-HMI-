@@ -729,9 +729,44 @@
               <FilePath>..\User\bsp_lcd_touch.c</FilePath>
             </File>
             <File>
-              <FileName>ui_test.c</FileName>
+              <FileName>ui_page_aircon.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\User\ui_test.c</FilePath>
+              <FilePath>..\User\ui_page_aircon.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_page_comfort.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_page_comfort.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_page_vehicle.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_page_vehicle.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_page_alarm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_page_alarm.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_page_settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_page_settings.c</FilePath>
+            </File>
+            <File>
+              <FileName>alarm_manager.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\alarm_manager.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_clock.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\app_clock.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\app_settings.c</FilePath>
             </File>
             <File>
               <FileName>can_bus.c</FileName>
@@ -747,6 +782,26 @@
               <FileName>vehicle_state.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\vehicle_state.c</FilePath>
+            </File>
+            <File>
+              <FileName>font_cn_24.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\font_cn_24.c</FilePath>
+            </File>
+            <File>
+              <FileName>font_cn_40.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\font_cn_40.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_theme.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_theme.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_framework.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\ui_framework.c</FilePath>
             </File>
             <File>
               <FileName>bsp_ipa.c</FileName>

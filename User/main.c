@@ -9,39 +9,91 @@
 #include "pwm.h"
 #include "can_bus.h"
 #include "vehicle_state.h"
-#include "ui_test.h"
+#include "app_clock.h"
+#include "app_settings.h"
+#include "alarm_manager.h"
+#include "ui_framework.h"
+#include "ui_theme.h"
+#include "ui_page_aircon.h"
+#include "ui_page_comfort.h"
+#include "ui_page_vehicle.h"
+#include "ui_page_alarm.h"
+#include "ui_page_settings.h"
 #include "lvgl.h"
 #include "lv_port_disp_template.h"
 #include "lv_port_indev_template.h"
+#include <stdio.h>
 
 static uint8_t led2_on = 0;
-static uint8_t led3_on = 0;
+static uint32_t last_rx_count = 0;
 
-//Ïû·Ñ°´¼üÊÂ¼ş£ºSW3 µ÷ÎÂ¶È¡¢SW4 µ÷·çÁ¿£¬Ã¿´Îµ÷Õû·¢Ò»Ö¡ 0x201
+//500msï¼šé¡¶æ æ—¶é—´ã€é“¾è·¯çŠ¶æ€ã€å‘Šè­¦åˆ¤å®šã€CAN æ´»åŠ¨ç¯
+static void APP_UI_Tick(void){
+	char buf[12];
+	const vehicle_state_struct *v = Vehicle_State_Get();
+	uint32_t rx_count = v->body_rx_count + v->drive_rx_count;
+
+	APP_Clock_Format(buf,sizeof(buf));
+	UI_Framework_Set_Time_Text(buf);
+
+	if(v->can_timeout){
+		UI_Framework_Set_Status_Text("CAN è¶…æ—¶");
+	}else if(v->can_connected){
+		UI_Framework_Set_Status_Text("CAN æ­£å¸¸");
+	}else{
+		UI_Framework_Set_Status_Text("CAN ç­‰å¾…");
+	}
+
+	Alarm_Manager_Poll();
+	UI_Framework_Set_Alarm_Level(Alarm_Manager_Level(),Alarm_Manager_Unacked_Count());
+
+	//LED2ï¼šæœ‰æ–°å¸§å°±ç¿»è½¬ï¼Œä½œä¸º CAN æ´»åŠ¨æŒ‡ç¤º
+	if(rx_count != last_rx_count){
+		last_rx_count = rx_count;
+		led2_on = led2_on ? 0U : 1U;
+		LED_Set(LED_ID_2,led2_on);
+	}
+}
+
+//100msï¼šåªåˆ·æ–°å½“å‰é¡µï¼Œéšè—é¡µç­‰åˆ‡è¿‡å»å†åˆ·æ–°
+static void APP_Page_Refresh(void){
+	switch(UI_Framework_Current()){
+		case UI_PAGE_AIRCON:
+			UI_Page_Aircon_Refresh();
+			break;
+		case UI_PAGE_COMFORT:
+			UI_Page_Comfort_Refresh();
+			break;
+		case UI_PAGE_VEHICLE:
+			UI_Page_Vehicle_Refresh();
+			break;
+		case UI_PAGE_ALARM:
+			UI_Page_Alarm_Refresh();
+			break;
+		case UI_PAGE_SETTINGS:
+			UI_Page_Settings_Refresh();
+			break;
+		default:
+			break;
+	}
+}
+
+//æ¶ˆè´¹æŒ‰é”®äº‹ä»¶ï¼šèƒŒå…‰ä¼˜å…ˆç‚¹äº®ã€æŒ‰é”®éŸ³å¯å…³ã€å†äº¤ç»™æ¡†æ¶æŒ‰å½“å‰é¡µåˆ†å‘
 static void APP_Key_Process(void){
 	uint8_t id;
 	uint8_t ev;
 
 	while(KEY_Event_Get(&id,&ev)){
-		if(ev == KEY_EVENT_SHORT){
-			BUZZER_Beep(60);//°´¼üÌáÊ¾Òô
-			if(id == KEY_ID_SW3){
-				led2_on = (uint8_t)(led2_on ? 0 : 1);
-				LED_Set(LED_ID_2,led2_on);
-				Vehicle_State_Temp_Step(1);//ÎÂ¶È +0.5¡æ
-				Vehicle_State_Send_AC();
-			}else{
-				led3_on = (uint8_t)(led3_on ? 0 : 1);
-				LED_Set(LED_ID_3,led3_on);
-				Vehicle_State_Fan_Step(1);//·çÁ¿ +1£¬7 ºó»Øµ½ 1
-				Vehicle_State_Send_AC();
-			}
-		}else if(ev == KEY_EVENT_LONG){
-			BUZZER_Beep(200);//³¤°´ÌáÊ¾Òô
-			LED_Set(LED_ID_1,1);
-		}else{
-			LED_Set(LED_ID_1,0);
+		if(ev == KEY_EVENT_RELEASE){
+			continue;
 		}
+		if(APP_Settings_Get()->backlight == 0){
+			APP_Settings_Toggle_Backlight();
+		}
+		if(APP_Settings_Get()->key_beep){
+			BUZZER_Beep((ev == KEY_EVENT_LONG) ? 120 : 50);
+		}
+		UI_Framework_Key_Input(id,ev);
 	}
 }
 
@@ -50,8 +102,8 @@ int main(void)
 	uint32_t last_refresh = 0;
 	uint8_t can_ret;
 
-	MPU_Config();//×îÏÈÖ´ĞĞ£ºÅäºÃ·Ç»º´æÇøÓë»º´æ£¬ÔÙ·ÃÎÊ SDRAM
-	nvic_priority_group_set(NVIC_PRIGROUP_PRE4_SUB0);//4 Î»ÇÀÕ¼ÓÅÏÈ¼¶¡¢0 Î»×ÓÓÅÏÈ¼¶
+	MPU_Config();//æœ€å…ˆæ‰§è¡Œï¼šé…å¥½éç¼“å­˜åŒºä¸ç¼“å­˜ï¼Œå†è®¿é—® SDRAM
+	nvic_priority_group_set(NVIC_PRIGROUP_PRE4_SUB0);//4 ä½æŠ¢å ä¼˜å…ˆçº§ã€0 ä½å­ä¼˜å…ˆçº§
 	LED_Config();
 	KEY_Config();
 	BUZZER_Config();
@@ -62,40 +114,53 @@ int main(void)
 	usart_SendUint(USART0,rcu_clock_freq_get(CK_SYS) / 1000000);
 	usart_SendString(USART0,"MHz\r\n");
 
-	SYSTICK_Config();//SysTick 1ms Ê±»ù£ºÖĞ¶ÏÖ»ÖÃ±êÖ¾£¬Ö÷Ñ­»·Ïû·Ñ
-	PWM_Config();//TIMER40_CH1 Êä³ö PWM µ½ LED1(PD11)
-	SYSTICK_Task_Add(KEY_Scan_10ms,10);//°´¼üÈ¥¶¶Óë³¤¶Ì°´ÅĞ¶¨
-	SYSTICK_Task_Add(BUZZER_Task,10);//·äÃùÆ÷µ½µã¹Ø¶Ï
+	SYSTICK_Config();//SysTick 1ms æ—¶åŸº
+	PWM_Config();//TIMER40_CH1 è¾“å‡º PWM åˆ° LED1(PD11)
+	SYSTICK_Task_Add(KEY_Scan_10ms,10);
+	SYSTICK_Task_Add(BUZZER_Task,10);
 	usart_SendString(USART0,"[3] systick/pwm ok\r\n");
 
-	can_ret = CAN_Bus_Config();//CAN2£ºPD12/PD13£¬500kbps£¬HXTAL Ê±ÖÓÔ´
+	can_ret = CAN_Bus_Config();//CAN2ï¼šPD12/PD13ï¼Œ500kbpsï¼ŒHXTAL æ—¶é’Ÿæº
 	usart_SendString(USART0,"[can] init=");
 	usart_SendUint(USART0,can_ret);
 	usart_SendString(USART0,"\r\n");
 
 	Vehicle_State_Init();
-	SYSTICK_Task_Add(Vehicle_State_Poll,10);//10ms ÊÕÖ¡Óë³¬Ê±ÅĞ¶¨
+	SYSTICK_Task_Add(Vehicle_State_Poll,10);//10ms æ”¶å¸§ä¸è¶…æ—¶åˆ¤å®š
 
-	SDRAM_Config();//Íâ²¿ SDRAM£ºÄ© 4MB ÓÃ×÷ÏÔ´æÓë LVGL ÄÚ´æ³Ø
+	SDRAM_Config();//å¤–éƒ¨ SDRAMï¼šæœ« 4MB ç”¨ä½œæ˜¾å­˜ä¸ LVGL å†…å­˜æ± 
 	usart_SendString(USART0,"[4] sdram init ok\r\n");
 
-	lv_init();//LVGL ÄÚºË³õÊ¼»¯£¬¶ÔÏó³ØÂäÔÚ SDRAM Ä© 4MB ÄÚ
-	lv_port_disp_init();//ÏÔÊ¾ÒÆÖ²²ã£ºTLI Í¼²ã0 ÏÔ´æ + IPA °áÔË
-	UI_Test_Create();//Day1 ×îĞ¡²âÊÔÒ³£ºÉ«¿é + ¼ÆÊı°´Å¥ + ½¹µã×é
+	lv_init();
+	lv_port_disp_init();
+
+	APP_Clock_Init();//è½¯ä»¶æ—¶é’Ÿï¼Œä¸Šç”µ 12:00:00
+	APP_Settings_Init();//æŒ‰é”®éŸ³/èƒŒå…‰é»˜è®¤å¼€
+	Alarm_Manager_Init();
+	UI_Framework_Init();//äº”é¡µæ¡†æ¶ï¼šé¡¶æ /å†…å®¹åŒº/åº•æ 
+	UI_Page_Aircon_Create();//Day3 äº”ä¸ªé¡µé¢
+	UI_Page_Comfort_Create();
+	UI_Page_Vehicle_Create();
+	UI_Page_Alarm_Create();
+	UI_Page_Settings_Create();
+	UI_Framework_Show(UI_PAGE_AIRCON);//é¡µé¢å»ºå®Œåé‡è®¾ä¸€æ¬¡ï¼Œè®©é»˜è®¤ç„¦ç‚¹ç”Ÿæ•ˆ
 	usart_SendString(USART0,"[5] lvgl display ok\r\n");
 
-	lv_port_indev_init();//´¥ÃşÒÆÖ²²ã£ºGT1158 ×ßÓ²¼ş I2C2 ×÷Îª LVGL ÊäÈëÉè±¸
+	lv_port_indev_init();
 	usart_SendString(USART0,"[6] lvgl indev ok\r\n");
+
+	SYSTICK_Task_Add(APP_UI_Tick,500);//é¡¶æ æ—¶é—´/é“¾è·¯çŠ¶æ€/å‘Šè­¦è½®è¯¢
+	SYSTICK_Task_Add(APP_Page_Refresh,100);//å½“å‰é¡µæ•°æ®åˆ·æ–°
 
 	usart_SendString(USART0,"[7] app ready\r\n");
 
 	while(1){
 		uint32_t now = SYSTICK_Get_Ms();
-		if((now - last_refresh) >= 50){//50ms ½ÚÁ÷£ºÖ»Ë¢µ±Ç°Ò³£¬±ÜÃâ¶à¿Ø¼şÍ¬Ê±ÖØ»æËºÁÑ
+		if((now - last_refresh) >= 50){
 			last_refresh = now;
 			lv_timer_handler();
 		}
-		SYSTICK_Task_Run();//Ïû·Ñ SysTick ÖÜÆÚÈÎÎñ
-		APP_Key_Process();//Ïû·Ñ°´¼üÊÂ¼ş
+		SYSTICK_Task_Run();
+		APP_Key_Process();
 	}
 }

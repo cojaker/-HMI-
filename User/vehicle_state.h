@@ -3,7 +3,7 @@
 
 #include "can_protocol.h"
 
-//¿ØÖÆÈ·ÈÏÎåÌ¬£º¾ÍĞ÷/µÈ´ı/ÒÑÈ·ÈÏ/³¬Ê±/·¢ËÍÊ§°Ü
+//æ§åˆ¶ç¡®è®¤äº”æ€ï¼šå°±ç»ª/ç­‰å¾…/å·²ç¡®è®¤/è¶…æ—¶/å‘é€å¤±è´¥
 typedef enum{
 	VEHICLE_ACK_READY = 0,
 	VEHICLE_ACK_WAIT,
@@ -15,24 +15,24 @@ typedef enum{
 #define VEHICLE_STATUS_TIMEOUT_MS	1200U
 #define VEHICLE_ACK_TIMEOUT_MS		500U
 
-//È«¾Ö³µÁ¾×´Ì¬£ºÏÔÊ¾²ãÖ»¶Á£¬CAN ½âÎö²ãÖ»Ğ´
+//å…¨å±€è½¦è¾†çŠ¶æ€ï¼šæ˜¾ç¤ºå±‚åªè¯»ï¼ŒCAN è§£æå±‚åªå†™
 typedef struct{
-	//0x301 ³µÉí×´Ì¬
+	//0x301 è½¦èº«çŠ¶æ€
 	can_body_status_struct body;
 	uint8_t body_valid;
 	uint32_t body_rx_count;
 
-	//0x302 ĞĞÊ»×´Ì¬
+	//0x302 è¡Œé©¶çŠ¶æ€
 	can_drive_status_struct drive;
 	uint8_t drive_valid;
 	uint32_t drive_rx_count;
 
-	//Á´Â·×´Ì¬£ºconnected Ö»ÖÃÎ»£¬¶ÏÏßÓÉ timeout ±í´ï
+	//é“¾è·¯çŠ¶æ€ï¼šconnected åªç½®ä½ï¼Œæ–­çº¿ç”± timeout è¡¨è¾¾
 	uint8_t can_connected;
 	uint8_t can_timeout;
 	uint32_t last_status_ms;
 
-	//0x201 ¿ØÖÆÈ·ÈÏ
+	//0x201 æ§åˆ¶ç¡®è®¤
 	can_ac_control_struct last_ac;
 	vehicle_ack_state_enum ack_state;
 	uint32_t ack_wait_ms;
@@ -44,9 +44,18 @@ typedef struct{
 void Vehicle_State_Init(void);
 void Vehicle_State_Poll(void);
 uint8_t Vehicle_State_Send_AC(void);
-void Vehicle_State_Temp_Step(int8_t step_x2);
-void Vehicle_State_Fan_Step(int8_t step);
+
+//æœ¬åœ°æ§åˆ¶ï¼šè¿”å› 1 è¡¨ç¤ºçŠ¶æ€çœŸçš„å˜äº†ï¼ˆéœ€è¦å‘å¸§ï¼‰ï¼Œ0 è¡¨ç¤ºåˆ°è¾¹ç•Œæœªå˜åŒ–
+uint8_t Vehicle_State_Temp_Bump(int8_t step_x2);
+uint8_t Vehicle_State_Fan_Bump(int8_t step);
+uint8_t Vehicle_State_Blow_Next(void);
+uint8_t Vehicle_State_Cooling_Toggle(void);
+uint8_t Vehicle_State_Recirc_Toggle(void);
+uint8_t Vehicle_State_Seat_Bump(int8_t step);
+uint8_t Vehicle_State_ReadingLight_Toggle(void);
+
 uint8_t Vehicle_State_Send_DriveCmd(uint8_t cmd);
+void Vehicle_State_Reset_AC(void);
 const vehicle_state_struct *Vehicle_State_Get(void);
 
 #endif
