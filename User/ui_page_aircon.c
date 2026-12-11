@@ -190,5 +190,5 @@ void UI_Page_Aircon_Refresh(void){
 			break;
 	}
 	UI_Theme_Set_Text(lbl_ack,ack_text);
-	lv_obj_set_style_text_color(lbl_ack,lv_color_hex(ack_color),0);
+	UI_Theme_Set_Text_Color(lbl_ack,ack_color);
 }

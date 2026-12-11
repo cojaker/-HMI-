@@ -45,7 +45,7 @@ static void ack_event(lv_event_t *e){
 
 static void row_set(uint8_t index,const char *text,uint32_t color){
 	UI_Theme_Set_Text(row_label[index],text);
-	lv_obj_set_style_text_color(row_label[index],lv_color_hex(color),0);
+	UI_Theme_Set_Text_Color(row_label[index],color);
 }
 
 //当前视图行文本：过温带上实温，其余只显示名称

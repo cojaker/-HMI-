@@ -35,6 +35,7 @@ lv_obj_t *UI_Theme_Button(lv_obj_t *parent,int32_t x,int32_t y,int32_t w,int32_t
 lv_obj_t *UI_Theme_Focus_Area(lv_obj_t *parent,int32_t x,int32_t y,int32_t w,int32_t h);
 void UI_Theme_Set_Text(lv_obj_t *label,const char *text);
 void UI_Theme_Set_Text_Fmt(lv_obj_t *label,const char *fmt,...);
+void UI_Theme_Set_Text_Color(lv_obj_t *obj,uint32_t color);
 void UI_Theme_Set_Button_Text(lv_obj_t *btn,const char *text);
 void UI_Theme_Set_Button_Active(lv_obj_t *btn,uint8_t on);
 void UI_Theme_Focusable(lv_obj_t *obj);

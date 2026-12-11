@@ -809,10 +809,11 @@ static uint8_t event_head, event_tail;</code></pre>
   <tr><td><code>UI_Theme_Focusable(obj)</code></td><td>样式</td><td>给任意对象加 <code>LV_STATE_FOCUSED</code> 描边</td></tr>
 </table>
 
-<h3>25.3 两个“省事但关键”的小函数</h3>
+<h3>25.3 三个“省事但关键”的小函数</h3>
 <ul>
   <li><code>UI_Theme_Set_Text</code>：先 <code>strcmp</code>，内容相同直接返回。100 ms 刷新时大量文本不变，这样不会触发无谓重绘。</li>
-  <li><code>UI_Theme_Set_Button_Text / Set_Button_Active</code>：按钮文字与“开/关”底色统一改，避免每页各写一遍 <code>lv_obj_get_child(btn,0)</code>。</li>
+  <li><code>UI_Theme_Set_Text_Color</code>：先 <code>lv_color_eq</code> 比较当前解析色，相同直接返回。LVGL 的 <code>lv_obj_set_style_text_color</code> 每次调用都会刷新样式并重绘，周期刷新里必须去重。</li>
+  <li><code>UI_Theme_Set_Button_Text / Set_Button_Active</code>：按钮文字与“开/关”底色统一改，同样做去重，避免每页各写一遍 <code>lv_obj_get_child(btn,0)</code>。</li>
 </ul>
 <div class="note">透明聚焦区的意义：目标温度是一个 40px 的大数字，不是按钮。直接给 label 加可点击标志会破坏它的排版；用一个透明容器盖在上面，既保留大字布局，又能被手指点中、被按键聚焦。</div>
 </details>
@@ -982,7 +983,7 @@ static uint8_t event_head, event_tail;</code></pre>
   <tr><td>app_clock</td><td><code>Init / Get_Sec / Set_Sec / Add_Hour / Add_Minute / Format</code></td><td>软件时钟</td></tr>
   <tr><td>app_settings</td><td><code>Init / Get / Toggle_KeyBeep / Toggle_Backlight / Restore_Default</code></td><td>本地设置</td></tr>
   <tr><td>ui_framework</td><td><code>Init / Show / Current / Content / Set_Status_Text / Set_Time_Text / Set_Alarm_Level / Bind_Keys / Key_Input / Add_Focus / Set_Default_Focus / Group</code></td><td>五页框架</td></tr>
-  <tr><td>ui_theme</td><td><code>Init / Font_Body / Font_Big / Panel / Label / Big / Button / Focus_Area / Set_Text / Set_Text_Fmt / Set_Button_Text / Set_Button_Active / Focusable</code></td><td>主题与控件工厂</td></tr>
+  <tr><td>ui_theme</td><td><code>Init / Font_Body / Font_Big / Panel / Label / Big / Button / Focus_Area / Set_Text / Set_Text_Fmt / Set_Text_Color / Set_Button_Text / Set_Button_Active / Focusable</code></td><td>主题与控件工厂</td></tr>
   <tr><td>ui_page_*</td><td><code>Create / Refresh</code> ×5</td><td>页面构建与数据刷新</td></tr>
 </table>
 </details>

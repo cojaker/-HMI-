@@ -107,5 +107,5 @@ void UI_Page_Vehicle_Refresh(void){
 	}else{
 		UI_Theme_Set_Text(lbl_can,"CAN 等待");
 	}
-	lv_obj_set_style_text_color(lbl_can,lv_color_hex(can_color),0);
+	UI_Theme_Set_Text_Color(lbl_can,can_color);
 }

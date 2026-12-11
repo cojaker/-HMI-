@@ -136,6 +136,20 @@ void UI_Theme_Set_Text_Fmt(lv_obj_t *label,const char *fmt,...){
 	UI_Theme_Set_Text(label,buf);
 }
 
+//改文字颜色：颜色相同就不设，避免周期刷新时无谓重绘
+void UI_Theme_Set_Text_Color(lv_obj_t *obj,uint32_t color){
+	lv_color_t want;
+
+	if(obj == 0){
+		return;
+	}
+	want = lv_color_hex(color);
+	if(lv_color_eq(lv_obj_get_style_text_color(obj,0),want)){
+		return;
+	}
+	lv_obj_set_style_text_color(obj,want,0);
+}
+
 //改按钮文字：按钮工厂把文字放在第 0 个子对象
 void UI_Theme_Set_Button_Text(lv_obj_t *btn,const char *text){
 	lv_obj_t *label;
@@ -149,10 +163,16 @@ void UI_Theme_Set_Button_Text(lv_obj_t *btn,const char *text){
 	}
 }
 
-//按钮激活态：开=强调色，关=常态底色
+//按钮激活态：开=强调色，关=常态底色；颜色没变就不设
 void UI_Theme_Set_Button_Active(lv_obj_t *btn,uint8_t on){
+	lv_color_t want;
+
 	if(btn == 0){
 		return;
 	}
-	lv_obj_set_style_bg_color(btn,lv_color_hex(on ? UI_COLOR_ACCENT : UI_COLOR_PANEL_HI),0);
+	want = lv_color_hex(on ? UI_COLOR_ACCENT : UI_COLOR_PANEL_HI);
+	if(lv_color_eq(lv_obj_get_style_bg_color(btn,0),want)){
+		return;
+	}
+	lv_obj_set_style_bg_color(btn,want,0);
 }
