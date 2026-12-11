@@ -734,6 +734,21 @@
               <FilePath>..\User\ui_test.c</FilePath>
             </File>
             <File>
+              <FileName>can_bus.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\can_bus.c</FilePath>
+            </File>
+            <File>
+              <FileName>can_protocol.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\can_protocol.c</FilePath>
+            </File>
+            <File>
+              <FileName>vehicle_state.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\vehicle_state.c</FilePath>
+            </File>
+            <File>
               <FileName>bsp_ipa.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\bsp_ipa.c</FilePath>

@@ -7,6 +7,8 @@
 #include "sdram.h"
 #include "mpu.h"
 #include "pwm.h"
+#include "can_bus.h"
+#include "vehicle_state.h"
 #include "ui_test.h"
 #include "lvgl.h"
 #include "lv_port_disp_template.h"
@@ -15,7 +17,7 @@
 static uint8_t led2_on = 0;
 static uint8_t led3_on = 0;
 
-//消费按键事件：蜂鸣提示 + LED 反馈 + 页面焦点
+//消费按键事件：SW3 调温度、SW4 调风量，每次调整发一帧 0x201
 static void APP_Key_Process(void){
 	uint8_t id;
 	uint8_t ev;
@@ -26,11 +28,13 @@ static void APP_Key_Process(void){
 			if(id == KEY_ID_SW3){
 				led2_on = (uint8_t)(led2_on ? 0 : 1);
 				LED_Set(LED_ID_2,led2_on);
-				UI_Test_Focus_Next();//SW3：切换焦点
+				Vehicle_State_Temp_Step(1);//温度 +0.5℃
+				Vehicle_State_Send_AC();
 			}else{
 				led3_on = (uint8_t)(led3_on ? 0 : 1);
 				LED_Set(LED_ID_3,led3_on);
-				UI_Test_Activate();//SW4：激活当前焦点控件
+				Vehicle_State_Fan_Step(1);//风量 +1，7 后回到 1
+				Vehicle_State_Send_AC();
 			}
 		}else if(ev == KEY_EVENT_LONG){
 			BUZZER_Beep(200);//长按提示音
@@ -44,6 +48,7 @@ static void APP_Key_Process(void){
 int main(void)
 {
 	uint32_t last_refresh = 0;
+	uint8_t can_ret;
 
 	MPU_Config();//最先执行：配好非缓存区与缓存，再访问 SDRAM
 	nvic_priority_group_set(NVIC_PRIGROUP_PRE4_SUB0);//4 位抢占优先级、0 位子优先级
@@ -62,6 +67,14 @@ int main(void)
 	SYSTICK_Task_Add(KEY_Scan_10ms,10);//按键去抖与长短按判定
 	SYSTICK_Task_Add(BUZZER_Task,10);//蜂鸣器到点关断
 	usart_SendString(USART0,"[3] systick/pwm ok\r\n");
+
+	can_ret = CAN_Bus_Config();//CAN2：PD12/PD13，500kbps，HXTAL 时钟源
+	usart_SendString(USART0,"[can] init=");
+	usart_SendUint(USART0,can_ret);
+	usart_SendString(USART0,"\r\n");
+
+	Vehicle_State_Init();
+	SYSTICK_Task_Add(Vehicle_State_Poll,10);//10ms 收帧与超时判定
 
 	SDRAM_Config();//外部 SDRAM：末 4MB 用作显存与 LVGL 内存池
 	usart_SendString(USART0,"[4] sdram init ok\r\n");

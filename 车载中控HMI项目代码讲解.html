@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>车载中控 HMI 项目代码讲解（Day1 基线）</title>
+<style>
+  :root{
+    --ink:#1f2328; --muted:#57606a; --line:#d0d7de; --bg:#ffffff;
+    --panel:#f6f8fa; --accent:#0b5cad; --warn:#9a6700; --tag:#eef4fb;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:32px 20px 80px; background:var(--bg); color:var(--ink);
+    font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  main{max-width:1120px;margin:0 auto;}
+  h1{font-size:26px;margin:0 0 6px;}
+  h2{font-size:20px;margin:36px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line);}
+  h3{font-size:16px;margin:22px 0 8px;}
+  h4{font-size:14px;margin:16px 0 6px;color:var(--muted);}
+  p{margin:8px 0;}
+  code{background:var(--panel);padding:1px 5px;border-radius:4px;font-family:Consolas,"Courier New",monospace;font-size:13px;}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow:auto;}
+  pre code{background:none;padding:0;font-size:13px;line-height:1.6;}
+  table{border-collapse:collapse;width:100%;margin:10px 0 18px;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:7px 9px;vertical-align:top;text-align:left;}
+  th{background:var(--panel);font-weight:600;}
+  .sub{color:var(--muted);font-size:14px;}
+  .toc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 20px;}
+  .toc ol{margin:6px 0;padding-left:22px;}
+  .toc li{margin:3px 0;}
+  .toc a{color:var(--accent);text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  details{border:1px solid var(--line);border-radius:8px;padding:0 16px 10px;margin:14px 0;background:#fff;}
+  details>summary{cursor:pointer;font-weight:600;font-size:16px;padding:12px 0;outline:none;}
+  details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px;}
+  .tag{display:inline-block;background:var(--tag);color:var(--accent);border-radius:4px;padding:0 6px;font-size:12px;margin-right:6px;}
+  .note{border-left:4px solid var(--accent);background:#f2f7fd;padding:8px 12px;margin:12px 0;border-radius:0 6px 6px 0;}
+  .warn{border-left:4px solid var(--warn);background:#fdf6e3;padding:8px 12px;margin:12px 0;border-radius:0 6px 6px 0;}
+  .flow{background:var(--panel);border:1px dashed var(--line);border-radius:6px;padding:12px;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;}
+  .small{font-size:13px;color:var(--muted);}
+  hr{border:none;border-top:1px solid var(--line);margin:28px 0;}
+</style>
+</head>
+<body>
+<main>
+
+<h1>车载中控 HMI 项目代码讲解</h1>
+<p class="sub">对应版本：Day1 基线（提交 d6b0d42）　|　平台：GD32H759IMK6 + 480×272 RGB 屏 + GT1158 触摸 + LVGL 9.2.3</p>
+<p class="sub">讲解范围：项目中<b>自行实现</b>的核心 .c/.h（User 目录 + LVGL 移植层）。Firmware 固件库、LVGL 内核源码属于第三方库，只在调用关系上说明，不逐行展开。</p>
+
+<div class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#overview">工程总览与执行流程</a></li>
+    <li><a href="#main">main.c —— 启动编排与主循环</a></li>
+    <li><a href="#systick">systick.c/h —— 1 ms 时基与周期任务</a></li>
+    <li><a href="#pwm">pwm.c/h —— LED1 硬件 PWM</a></li>
+    <li><a href="#led">led.c/h —— 三路 LED</a></li>
+    <li><a href="#key">key.c/h —— 按键去抖与长短按事件</a></li>
+    <li><a href="#buzzer">buzzer.c/h —— 非阻塞蜂鸣</a></li>
+    <li><a href="#i2c">i2c_touch.c/h —— 硬件 I2C2 驱动</a></li>
+    <li><a href="#touch">bsp_lcd_touch.c/h —— GT1158 触摸协议</a></li>
+    <li><a href="#mpu">mpu.c/h + sdram.h —— 非缓存区与地址布局</a></li>
+    <li><a href="#sdram">sdram.c —— EXMC SDRAM 初始化与自检</a></li>
+    <li><a href="#display">bsp_lcd_display.c/h —— TLI 点屏</a></li>
+    <li><a href="#draw">bsp_lcd_draw.c/h + screen.c/h + font.h —— 绘图基元与字库</a></li>
+    <li><a href="#ipa">bsp_ipa.c/h —— IPA 搬屏</a></li>
+    <li><a href="#uiport">LVGL 移植层 lv_port_disp / lv_port_indev</a></li>
+    <li><a href="#uitest">ui_test.c/h —— Day1 最小测试页</a></li>
+    <li><a href="#misc">usart.c/h、gd32h7xx_it.c 及其它</a></li>
+    <li><a href="#rules">命名约定、编码约定与分层规则</a></li>
+    <li><a href="#pitfalls">代码层踩坑记录（现象 → 原因 → 修法）</a></li>
+    <li><a href="#canbus">21. can_bus.c/h —— CAN2 底层驱动（Day2）</a></li>
+    <li><a href="#canproto">22. can_protocol.c/h —— 四类帧编解码</a></li>
+    <li><a href="#vehstate">23. vehicle_state.c/h —— 车辆状态与确认状态机</a></li>
+    <li><a href="#index">函数速查索引</a></li>
+  </ol>
+</div>
+
+<h2 id="overview">1. 工程总览与执行流程</h2>
+
+<h3>1.1 目录与职责</h3>
+<table>
+  <tr><th>目录</th><th>内容</th><th>是否本项目自研</th></tr>
+  <tr><td><code>User/</code></td><td>启动编排、时基、按键、LED、蜂鸣器、触摸、SDRAM/TLI 驱动、UI 测试页</td><td>是（部分源自野火例程，已按本项目改造）</td></tr>
+  <tr><td><code>LVGL/lvgl/</code></td><td>LVGL 9.2.3 内核与配置 <code>lv_conf.h</code></td><td>第三方，仅改配置</td></tr>
+  <tr><td><code>LVGL/lvgl/examples/porting/</code></td><td><code>lv_port_disp_template.c</code>、<code>lv_port_indev_template.c</code>：显示/输入端口</td><td>是（本项目改写）</td></tr>
+  <tr><td><code>Firmware/</code></td><td>GD32H7xx 标准外设库、CMSIS 启动文件</td><td>第三方</td></tr>
+  <tr><td><code>Project/</code></td><td>Keil 工程 <code>Fire_H759IM_LCD.uvprojx</code>、J-Link 配置</td><td>是（工程配置）</td></tr>
+</table>
+
+<h3>1.2 启动顺序（顺序不可随意调整）</h3>
+<div class="flow">main()
+ ├─ MPU_Config()                    非缓存区 + I/D-Cache（必须先于任何 SDRAM 访问）
+ ├─ nvic_priority_group_set(PRE4_SUB0)
+ ├─ LED_Config() / KEY_Config() / BUZZER_Config() / USART_Config()
+ ├─ SYSTICK_Config()                1 ms 时基
+ ├─ PWM_Config()                    TIMER40_CH1 → PD11
+ ├─ SYSTICK_Task_Add(KEY_Scan_10ms, 10) / (BUZZER_Task, 10)
+ ├─ SDRAM_Config()                  EXMC 上电时序
+ ├─ lv_init()                       LVGL 内核，对象池在 SDRAM 末 4 MB
+ ├─ lv_port_disp_init()             内部 LCD_Draw_Config() + ipa_config()
+ ├─ UI_Test_Create()                建控件与焦点组
+ ├─ lv_port_indev_init()            内部 LCD_Touch_Config()
+ └─ while(1)                       50 ms 节流 lv_timer_handler + 周期任务 + 按键消费</div>
+
+<div class="note">为什么这个顺序：MPU 必须在访问 SDRAM 前配好；SDRAM 必须在 LVGL 显示端口前初始化（帧缓冲与对象池都在 SDRAM）；<code>lv_init()</code> 必须先于端口注册；控件创建要在显示端口之后（此时才有活动屏）。</div>
+
+<h3>1.3 五条主要数据流</h3>
+<table>
+  <tr><th>链路</th><th>路径</th></tr>
+  <tr><td>时基</td><td>SysTick 中断 → <code>SYSTICK_1ms_Handler</code>（计数/置标志/lv_tick_inc）→ 主循环 <code>SYSTICK_Task_Run</code> 执行到期任务</td></tr>
+  <tr><td>触摸 → UI</td><td>硬件 I2C2 → <code>I2C_Touch_Read_Reg</code> → <code>TOUCH_Scan</code> → <code>GTP_Execu</code> → LVGL indev 回调 → 控件事件</td></tr>
+  <tr><td>显示</td><td>UI 变更 → LVGL 渲染进 SDRAM 缓冲 → <code>disp_flush</code> → IPA 整屏搬到图层0 显存 → TLI 扫描输出</td></tr>
+  <tr><td>按键 → UI</td><td>GPIO → <code>KEY_Scan_10ms</code> 去抖/长短按 → 事件队列 → 主循环 <code>APP_Key_Process</code> → 蜂鸣/LED/焦点切换/SW4 激活</td></tr>
+  <tr><td>非缓存一致性</td><td>CPU 写 SDRAM（非缓存区）→ TLI/IPA 直接读到最新像素，避免花屏</td></tr>
+</table>
+
+<h2 id="main">2. main.c —— 启动编排与主循环</h2>
+<details open>
+<summary>逐函数讲解</summary>
+
+<h3>2.1 文件级变量</h3>
+<table>
+  <tr><th>变量</th><th>类型</th><th>作用</th></tr>
+  <tr><td><code>led2_on</code> / <code>led3_on</code></td><td><code>static uint8_t</code></td><td>记录 LED2/LED3 当前亮灭，短按 SW3/SW4 时取反。<b>为什么用 static</b>：只在本文件使用，限制作用域。</td></tr>
+  <tr><td><code>last_refresh</code></td><td><code>uint32_t</code>（main 局部）</td><td>记录上一次调用 <code>lv_timer_handler</code> 的毫秒时刻，用于 50 ms 节流。</td></tr>
+</table>
+
+<h3>2.2 <code>static void APP_Key_Process(void)</code></h3>
+<ul>
+  <li><b>参数</b>：无。<b>返回</b>：无。</li>
+  <li><b>调用关系</b>：主循环每轮调用；内部循环调用 <code>KEY_Event_Get</code>、<code>BUZZER_Beep</code>、<code>LED_Set</code>、<code>UI_Test_Focus_Next</code>、<code>UI_Test_Activate</code>。</li>
+  <li><b>逐行要点</b>：
+    <ol>
+      <li><code>while(KEY_Event_Get(&amp;id,&amp;ev))</code>：把队列里的事件全部取完，一次主循环可处理多个事件。</li>
+      <li>短按：<code>BUZZER_Beep(60)</code> 提示音；SW3 → LED2 翻转 + 焦点下一个；SW4 → LED3 翻转 + 激活当前焦点控件。</li>
+      <li>长按：<code>BUZZER_Beep(200)</code> 更长提示音，并点亮 LED1。</li>
+      <li>抬起（RELEASE）：熄灭 LED1。</li>
+    </ol>
+  </li>
+  <li><b>为什么这样写</b>：按键“产生事件”和“消费事件”分离，扫描在 10 ms 任务里做，动作在主循环做，避免在中断/扫描函数里做打印、蜂鸣、UI 操作这类慢动作。</li>
+</ul>
+
+<h3>2.3 <code>int main(void)</code></h3>
+<ul>
+  <li><b>返回</b>：嵌入式程序不返回，结尾是死循环。</li>
+  <li><b>逐行要点</b>：
+    <ol>
+      <li><code>MPU_Config()</code>：先把 SDRAM 末 4 MB 设成不可缓存，再开 I/D-Cache；<b>必须最先</b>，否则后面写显存会进 D-Cache。</li>
+      <li><code>nvic_priority_group_set(NVIC_PRIGROUP_PRE4_SUB0)</code>：4 位抢占、0 位子优先级，符合 PDF 第 1 天要求。</li>
+      <li><code>LED_Config/KEY_Config/BUZZER_Config/USART_Config</code>：板级 IO 与调试口。</li>
+      <li>打印 <code>[2] sysclk=</code> 与 <code>rcu_clock_freq_get(CK_SYS)/1000000</code>：用实测主频自证 600 MHz。</li>
+      <li><code>SYSTICK_Config()</code>：1 ms 中断；<code>PWM_Config()</code>：TIMER40 只作 PWM。</li>
+      <li>注册两个 10 ms 周期任务：按键扫描、蜂鸣器到时关断。</li>
+      <li><code>SDRAM_Config()</code>：EXMC 上电时序；成功与否靠后续显示效果验证。</li>
+      <li><code>lv_init()</code>：LVGL 内存池（<code>LV_MEM_ADR=0xC1D80000</code>，1 MB）在此初始化。</li>
+      <li><code>lv_port_disp_init()</code>：注册显示；内部先点屏再配 IPA。</li>
+      <li><code>UI_Test_Create()</code>：建色块/标签/按钮/焦点组；必须在显示端口之后。</li>
+      <li><code>lv_port_indev_init()</code>：注册触摸输入设备，内部做 GT1158 复位与地址探测。</li>
+      <li>主循环：<code>(now - last_refresh) &gt;= 50</code> 才刷一次界面（50 ms 节流），其余每轮消费周期任务与按键事件。</li>
+    </ol>
+  </li>
+  <li><b>为什么 50 ms</b>：PDF 明确要求 50 ms 节流刷新，避免多控件同时重绘造成撕裂；同时降低 CPU 占用。</li>
+</ul>
+</details>
+
+<h2 id="systick">3. systick.c/h —— 1 ms 时基与周期任务</h2>
+<details open>
+<summary>数据结构与逐函数讲解</summary>
+
+<h3>3.1 数据结构</h3>
+<pre><code>typedef struct{
+    void (*task)(void);   // 任务函数指针
+    uint16_t period;      // 周期（ms）
+    uint16_t count;       // 剩余计数
+    uint8_t  flag;        // 到期标志
+}systick_task_struct;</code></pre>
+<table>
+  <tr><th>成员</th><th>含义</th><th>为什么这样设计</th></tr>
+  <tr><td><code>task</code></td><td>要执行的函数</td><td>用函数指针注册，新增任务不用改中断代码</td></tr>
+  <tr><td><code>period</code>/<code>count</code></td><td>周期与倒计时</td><td>中断里只做减法，O(1) 开销</td></tr>
+  <tr><td><code>flag</code></td><td>到期标记</td><td>中断置位、主循环清零执行，避免在中断里跑业务</td></tr>
+</table>
+<p>文件级静态变量：<code>task_list[8]</code>（最多 8 个任务）、<code>task_count</code>、<code>volatile uint32_t ms_tick</code>（上电毫秒数，中断与主循环共享，故 volatile）。</p>
+
+<h3>3.2 函数逐个说明</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与实现要点</th></tr>
+  <tr>
+    <td><code>void SYSTICK_Config(void)</code></td>
+    <td>无 / 无</td>
+    <td><code>SysTick_Config(SystemCoreClock/1000)</code> 配 1 ms 中断；失败则死循环（配置错误必须暴露）；<code>NVIC_SetPriority(SysTick_IRQn,15)</code> 设最低优先级，不抢占串口等业务中断。</td>
+  </tr>
+  <tr>
+    <td><code>void SYSTICK_Task_Add(void (*task)(void), uint16_t period_ms)</code></td>
+    <td>函数指针 + 周期 / 无</td>
+    <td>三项防御：空指针、周期 0、任务表满，全部直接返回；把 count 初始化为 period，保证第一次到期在 period 之后。</td>
+  </tr>
+  <tr>
+    <td><code>void SYSTICK_1ms_Handler(void)</code></td>
+    <td>无 / 无</td>
+    <td><b>中断上下文</b>：<code>ms_tick++</code>、<code>lv_tick_inc(1)</code>（给 LVGL 走时间）、遍历任务表倒计数并置 flag。不做 I2C、不做打印、不做 UI。</td>
+  </tr>
+  <tr>
+    <td><code>void SYSTICK_Task_Run(void)</code></td>
+    <td>无 / 无</td>
+    <td>主循环调用：发现 flag 先清零再执行，防止任务内耗时导致重复触发。</td>
+  </tr>
+  <tr>
+    <td><code>uint32_t SYSTICK_Get_Ms(void)</code></td>
+    <td>无 / 毫秒数</td>
+    <td>统一时间源，供去抖、长按、刷新节流、触摸保持超时使用；比较时统一写成 <code>(now - start) &gt;= N</code>，天然兼容 32 位回绕。</td>
+  </tr>
+</table>
+<div class="note">调用关系：<code>gd32h7xx_it.c → SysTick_Handler → SYSTICK_1ms_Handler</code>；业务侧只调用 <code>Task_Add / Task_Run / Get_Ms</code>。</div>
+</details>
+
+<h2 id="pwm">4. pwm.c/h —— LED1 硬件 PWM</h2>
+<details>
+<summary>逐函数讲解</summary>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr>
+    <td><code>static uint32_t PWM_Timer_Clock_Get(void)</code></td>
+    <td>无 / TIMER40 输入时钟</td>
+    <td>TIMER40 挂 APB2：当 APB2 分频为 1 或 2 时定时器时钟等于 AHB，否则为 APB2×2。用它算预分频，避免把 600 MHz 主频写死。</td>
+  </tr>
+  <tr>
+    <td><code>void PWM_Config(void)</code></td>
+    <td>无 / 无</td>
+    <td>① 开 GPIOD、TIMER40 时钟；② <code>prescaler = timer_clock/1MHz - 1</code>、<code>period = 1000-1</code> → 计数 1 MHz、周期 1000 → <b>1 kHz</b>；③ PD11 复用 AF0 为 TIMER40_CH1；④ 输出通道：极性 LOW（低电平点亮）、空闲 HIGH（灭）、PWM0 模式、影子寄存器使能；⑤ <code>timer_primary_output_config(TIMER40,ENABLE)</code> <b>开 POEN</b>；⑥ <code>timer_enable</code>。</td>
+  </tr>
+  <tr>
+    <td><code>void PWM_Set_Duty(uint8_t percent)</code></td>
+    <td>0~100 / 无</td>
+    <td>先夹紧到 100，再写比较值 <code>percent*10</code>（周期 1000 → 0.1% 分辨率）。</td>
+  </tr>
+</table>
+<div class="warn">关键坑：TIMER40 属于带互补输出的定时器，<b>只配通道不开 POEN，引脚上没有任何波形</b>，现象是“程序全对但灯不亮”。</div>
+</details>
+
+<h2 id="led">5. led.c/h —— 三路 LED</h2>
+<details>
+<summary>逐函数讲解</summary>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr>
+    <td><code>void LED_Config(void)</code></td>
+    <td>无 / 无</td>
+    <td>开 GPIOD/GPIOF 时钟；PD11、PD4、PF7 配推挽输出并<b>默认输出高电平</b>（低电平点亮 → 默认灭）。PD11 随后会被 <code>PWM_Config</code> 改成复用。</td>
+  </tr>
+  <tr>
+    <td><code>void LED_Set(uint8_t id,uint8_t on)</code></td>
+    <td>灯号 1~3、亮灭 / 无</td>
+    <td><code>LED_ID_1</code>：<code>PWM_Set_Duty(on?100:0)</code>，用亮度接口统一控制；<code>LED_ID_2</code>/<code>LED_ID_3</code>：直接 <code>gpio_bit_reset</code>（亮）/ <code>gpio_bit_set</code>（灭）。<code>default</code> 分支忽略非法灯号。</td>
+  </tr>
+</table>
+<div class="note">命名规则：枚举式宏 <code>LED_ID_x</code> 表达“第几路”，而不是直接传引脚号，调用侧不需要知道 PD11/PF7/PD4。</div>
+</details>
+
+<h2 id="key">6. key.c/h —— 按键去抖与长短按事件</h2>
+<details open>
+<summary>数据结构、状态机与逐函数讲解</summary>
+
+<h3>6.1 数据结构</h3>
+<pre><code>typedef struct{
+    uint8_t  last_raw;   // 上一次采到的原始电平
+    uint8_t  stable_cnt; // 连续一致次数
+    uint8_t  pressed;    // 去抖后的稳定状态
+    uint8_t  long_sent;  // 本次按下是否已发过长按
+    uint32_t press_ms;   // 按下时刻
+}key_state_t;
+
+typedef struct{ uint8_t id; uint8_t event; }key_event_t;
+static key_event_t event_queue[8];   // 环形队列
+static uint8_t event_head, event_tail;</code></pre>
+<p>事件码：<code>KEY_EVENT_SHORT=1</code>、<code>KEY_EVENT_LONG=2</code>、<code>KEY_EVENT_RELEASE=3</code>；按键号：<code>KEY_ID_SW3=0</code>（PA0）、<code>KEY_ID_SW4=1</code>（PD7）。</p>
+
+<h3>6.2 去抖状态机</h3>
+<div class="flow">每 10 ms 采样一次
+  原始电平变化  → last_raw 更新、stable_cnt 清 0、本轮结束
+  连续 3 次一致（30 ms）
+      ├─ 高→低（按下）：pressed=1、记录 press_ms、long_sent=0
+      └─ 低→高（抬起）：pressed=0；若未发过长按则补 SHORT；再补 RELEASE
+  按住期间且未发过长按：now - press_ms ≥ 1000 ms → 立即发 LONG（只发一次）</div>
+
+<h3>6.3 函数逐个说明</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>static void KEY_Push(uint8_t id,uint8_t event)</code></td><td>键号、事件 / 无</td><td>环形队列入队；<code>next == head</code> 判满，满了<b>丢弃新事件</b>而不是覆盖旧事件，保证已产生的事件不丢。</td></tr>
+  <tr><td><code>uint8_t KEY_Event_Get(uint8_t *id,uint8_t *event)</code></td><td>出参指针 / 1=有事件 0=空</td><td>主循环消费；head 追上 tail 即空。</td></tr>
+  <tr><td><code>void KEY_Config(void)</code></td><td>无 / 无</td><td>PA0、PD7 配为上拉输入，按下读到低电平。</td></tr>
+  <tr><td><code>static uint8_t KEY_Read_Raw(uint8_t id)</code></td><td>键号 / 1=按下</td><td>把“低电平有效”翻译成“1 表示按下”，上层逻辑不关心极性。</td></tr>
+  <tr><td><code>void KEY_Scan_10ms(void)</code></td><td>无 / 无</td><td>上文状态机的实现；由 <code>SYSTICK_Task_Add(...,10)</code> 每 10 ms 调用一次，运行在主循环上下文，不是中断。</td></tr>
+</table>
+<div class="note">为什么 30 ms：3 次 10 ms 采样一致才认账，机械抖动一般 &lt;20 ms；实测单次按键只产生 1 个 SHORT，长按只产生 1 个 LONG。</div>
+</details>
+
+<h2 id="buzzer">7. buzzer.c/h —— 非阻塞蜂鸣</h2>
+<details>
+<summary>逐函数讲解</summary>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>void BUZZER_Config(void)</code></td><td>无 / 无</td><td>PB0 推挽输出，默认低电平（有源蜂鸣器经 NPN 三极管驱动，高电平导通发声）。</td></tr>
+  <tr><td><code>void BUZZER_On(void)</code> / <code>void BUZZER_Off(void)</code></td><td>无 / 无</td><td>直接置位/复位；<code>Off</code> 同时清 <code>buzzer_on</code>。</td></tr>
+  <tr><td><code>void BUZZER_Beep(uint16_t ms)</code></td><td>时长 / 无</td><td>只做三件事：拉高、置标志、记录 <code>now+ms</code>，<b>不阻塞</b>。</td></tr>
+  <tr><td><code>void BUZZER_Task(void)</code></td><td>无 / 无</td><td>每 10 ms 由周期任务调用；<code>(int32_t)(SYSTICK_Get_Ms()-buzzer_off_ms) &gt;= 0</code> 用有符号差判断到点，天然处理 32 位回绕。</td></tr>
+</table>
+</details>
+
+<h2 id="i2c">8. i2c_touch.c/h —— 硬件 I2C2 驱动</h2>
+<details open>
+<summary>GD32H7 I2C v2 结构与逐函数讲解</summary>
+
+<h3>8.1 为什么与经典 I2C 例程不同</h3>
+<p>GD32H7 的 I2C 是 v2 架构（TIMINGR 型，类似 STM32 I2Cv2），没有 <code>SBSEND/BTC/ACK 位</code>那套流程，取而代之的是：<code>i2c_timing_config</code> + <code>i2c_master_clock_config</code>、<code>i2c_transfer_byte_number_config</code>（NBYTES）、<code>i2c_reload_enable/disable</code>、<code>i2c_automatic_end_enable/disable</code>，状态看 <code>TBE/TI/TC/RBNE/STPDET/I2CBSY</code>。</p>
+
+<h3>8.2 宏与常量</h3>
+<table>
+  <tr><th>宏</th><th>值</th><th>说明</th></tr>
+  <tr><td><code>I2C_TOUCH_PERIPH</code></td><td><code>I2C2</code></td><td>使用 I2C2 外设</td></tr>
+  <tr><td><code>I2C_TOUCH_SCL_PIN/SDA_PIN</code></td><td>PH7 / PH8</td><td>AF4 复用，开漏</td></tr>
+  <tr><td><code>I2C_TOUCH_TIMEOUT</code></td><td>200000</td><td>轮询超时计数，防止芯片掉线时死等</td></tr>
+</table>
+
+<h3>8.3 函数逐个说明</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>static uint8_t I2C_Touch_Wait_Flag(uint32_t flag)</code></td><td>标志位 / 0=等到 1=超时</td><td>统一超时轮询；<b>返回值语义</b>刻意与“错误”对齐，调用处写 <code>if(err)</code> 即失败。</td></tr>
+  <tr><td><code>static uint8_t I2C_Touch_Wait_Idle(void)</code></td><td>无 / 0=空闲</td><td>等 <code>I2C_FLAG_I2CBSY</code> 清零。</td></tr>
+  <tr><td><code>static void I2C_Touch_Periph_Config(void)</code></td><td>无 / 无</td><td>时钟源 <code>RCU_I2CSRC_IRC64MDIV</code>；<code>i2c_timing_config(0,6,0)</code>、<code>i2c_master_clock_config(0x26,0x73)</code>，参数取自官方 EVAL 例程，约 100 kHz。</td></tr>
+  <tr><td><code>static void I2C_Touch_Pins_AF(void)</code></td><td>无 / 无</td><td>PH7/PH8 → AF4、开漏、上拉、60 MHz。</td></tr>
+  <tr><td><code>static void I2C_Touch_Bus_Recover(void)</code></td><td>无 / 无</td><td>总线卡死自救：引脚切普通开漏输出，SDA 高，打 9 个 SCL 时钟，补一个停止位，再切回 AF 并重新初始化外设。<b>为什么</b>：从机可能把 SDA 拉死，只有时钟脉冲能把它“放出来”。</td></tr>
+  <tr><td><code>static uint8_t I2C_Touch_Prepare(void)</code></td><td>无 / 0=可用</td><td>先等空闲；超时就恢复总线；再等一次仍失败则返回错误，本次传输放弃。</td></tr>
+  <tr><td><code>static uint8_t I2C_Touch_Send_Byte(uint8_t data)</code></td><td>数据 / 0=成功</td><td>等 <code>TBE</code> → 写 <code>TDATA</code> → 等 <code>TI</code>（字节移出）。</td></tr>
+  <tr><td><code>static uint8_t I2C_Touch_Wait_Stop(void)</code></td><td>无 / 0=成功</td><td>等 <code>STPDET</code> 并清标志；不清会导致下一笔传输不启动。</td></tr>
+  <tr><td><code>uint8_t I2C_Touch_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_t len)</code></td><td>7 位地址、16 位寄存器、数据、长度 / 0=成功</td><td>NBYTES = len+2（两字节寄存器地址 + 数据），<code>automatic_end</code> 打开，字节数到齐由硬件发停止位；失败沿途返回，不继续写。</td></tr>
+  <tr><td><code>uint8_t I2C_Touch_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len)</code></td><td>同上 / 0=成功</td><td>两段式：① 发 2 字节寄存器地址（automatic_end 关）→ 等 <code>TC</code>；② 重设地址为读方向、<code>reload</code> 开再关、NBYTES=len、automatic_end 开 → 重复起始 → 等 <code>TBE</code> → 循环等 <code>RBNE</code> 取数 → 等停止位。</td></tr>
+  <tr><td><code>void I2C_Touch_Init(void)</code></td><td>无 / 无</td><td>开 GPIOH/I2C2 时钟 → 引脚 AF → <code>i2c_deinit</code> → 参数配置 → <code>i2c_enable</code>。</td></tr>
+</table>
+<div class="note">返回码统一：<b>0 成功、1 失败</b>；上层不需要知道是超时还是总线忙，只需要决定“这一帧丢弃”。</div>
+</details>
+
+<h2 id="touch">9. bsp_lcd_touch.c/h —— GT1158 触摸协议</h2>
+<details open>
+<summary>寄存器、时序与逐函数讲解</summary>
+
+<h3>9.1 关键常量</h3>
+<table>
+  <tr><th>宏</th><th>值</th><th>含义</th></tr>
+  <tr><td><code>GT_REG_ID</code></td><td>0x8140</td><td>产品 ID（4 字节，本屏读到 "1158"）</td></tr>
+  <tr><td><code>GT_REG_STATUS</code></td><td>0x814E</td><td>bit7=数据就绪，bit3~0=触点数</td></tr>
+  <tr><td><code>GT_REG_POINT</code></td><td>0x8150</td><td>第一个触点，8 字节：[0..1]X、[2..3]Y、[4..5]面积</td></tr>
+  <tr><td><code>TOUCH_I2C_ADDR_5D / _14</code></td><td>0x5D / 0x14</td><td>复位时 INT 采样电平决定地址</td></tr>
+  <tr><td><code>TOUCH_HOLD_TIMEOUT_MS</code></td><td>3000</td><td>无新数据时最多保持“按下”3 秒</td></tr>
+</table>
+
+<h3>9.2 文件级状态变量</h3>
+<table>
+  <tr><th>变量</th><th>作用</th></tr>
+  <tr><td><code>touch_addr</code></td><td>探测成功的 7 位地址；为 0 表示未就绪，扫描直接返回</td></tr>
+  <tr><td><code>touch_down</code></td><td>当前是否处于按下（LVGL 侧看到的电平）</td></tr>
+  <tr><td><code>touch_down_ms</code></td><td>最近一次“有效按下”的时刻，用于保持超时</td></tr>
+  <tr><td><code>touch_last_x / touch_last_y</code></td><td>最近一次有效坐标，保持期间重复上报</td></tr>
+</table>
+
+<h3>9.3 函数逐个说明</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>static void TOUCH_Delay(volatile uint32_t count)</code></td><td>循环次数 / 无</td><td>粗略软件延时，只满足复位时序的最小时间要求，不追求精度。</td></tr>
+  <tr><td><code>static void TOUCH_Gpio_Init(void)</code></td><td>无 / 无</td><td>RST(PB1) 推挽输出默认拉低；INT(PH6) 复位期间先做输出。</td></tr>
+  <tr><td><code>static void TOUCH_Reset(uint8_t int_level)</code></td><td>INT 电平 / 无</td><td>INT 先设为指定电平 → RST 拉低约 10 ms → 拉高（<b>上升沿采样 INT 决定地址</b>）→ INT 改回上拉输入 → 等约 50 ms 启动。</td></tr>
+  <tr><td><code>static uint8_t TOUCH_Probe(uint8_t addr)</code></td><td>地址 / 0=有应答</td><td>读 4 字节 ID；读失败或前两字节不是可打印字符都判失败；成功打印 <code>touch id=xxxx</code>。</td></tr>
+  <tr><td><code>uint8_t TOUCH_Config(void)</code></td><td>无 / 0=成功</td><td>先试 INT 低 → 0x5D，再试 INT 高 → 0x14；都失败则 <code>touch_addr=0</code>，系统继续跑（触摸不可用但不死机）。</td></tr>
+  <tr><td><code>uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y)</code></td><td>出参坐标 / 1=按下</td><td>见下方流程；核心是“按下保持到抬手”，解决 50 ms 轮询下点击丢失。</td></tr>
+  <tr><td><code>void LCD_Touch_Config(void)</code></td><td>无 / 无</td><td>给 LVGL 移植层的初始化入口，内部只调 <code>TOUCH_Config</code>。</td></tr>
+  <tr><td><code>uint8_t GTP_Execu(int32_t *x,int32_t *y)</code></td><td>出参坐标 / 1=按下</td><td>LVGL 每次读输入的入口；把 <code>TOUCH_Scan</code> 的 uint16 坐标转成 int32 交给 LVGL。</td></tr>
+</table>
+
+<h3>9.4 <code>TOUCH_Scan</code> 逐行逻辑</h3>
+<ol>
+  <li><code>touch_addr==0</code> → 直接返回 0（未初始化/探测失败）。</li>
+  <li>读状态寄存器，I2C 失败 → <b>保持当前状态</b>返回，等总线恢复，不误判成抬手。</li>
+  <li><code>status &amp; 0x80 == 0</code>（无新数据）：若当前按下，且距上次有效按下未超 3 s → 重复上报上次坐标并返回 1；超时则判抬手。</li>
+  <li><code>status &amp; 0x0F == 0</code>（触点数 0）：写 0 清状态，置 <code>touch_down=0</code>，返回 0（抬手）。</li>
+  <li>读 8 字节触点数据；失败也写 0 清状态并保持原状态。</li>
+  <li>写 0 清状态（<b>必须做</b>，否则芯片不再产生新数据）。</li>
+  <li>坐标合并：<code>(buf[0] | buf[1]&lt;&lt;8) &amp; 0x0FFF</code>，Y 同理 → 12 位分辨率。</li>
+  <li>越界裁剪到 479/271，保存最后坐标与时刻，置 <code>touch_down=1</code>，返回 1。</li>
+</ol>
+</details>
+
+<h2 id="mpu">10. mpu.c/h + sdram.h —— 非缓存区与地址布局</h2>
+<details>
+<summary>逐函数与地址表</summary>
+
+<h3>10.1 地址布局（sdram.h）</h3>
+<table>
+  <tr><th>宏</th><th>地址</th><th>用途</th></tr>
+  <tr><td><code>SDRAM_BASE_ADDR</code></td><td>0xC0000000</td><td>EXMC SDRAM 设备0 起始</td></tr>
+  <tr><td><code>SDRAM_SIZE_BYTE</code></td><td>32 MB</td><td>IS42S16160J：16M×16bit</td></tr>
+  <tr><td><code>SDRAM_NC_BASE_ADDR</code></td><td>0xC1C00000</td><td>末 4 MB 非缓存区起点</td></tr>
+  <tr><td><code>LTDC_LAYER0_ADDR</code></td><td>+0x000000</td><td>图层0 显存（RGB565，261,120 B）</td></tr>
+  <tr><td><code>LTDC_LAYER1_ADDR</code></td><td>+0x080000</td><td>图层1 显存（ARGB1555，偏移 512 KB）</td></tr>
+  <tr><td><code>LVGL_DRAW_BUF_ADDR</code></td><td>+0x100000</td><td>LVGL 渲染缓冲（整屏 RGB565）</td></tr>
+  <tr><td><code>LVGL_MEM_POOL_ADDR</code></td><td>+0x180000</td><td>LVGL 对象池（1 MB）</td></tr>
+</table>
+
+<h3>10.2 <code>void MPU_Config(void)</code></h3>
+<ol>
+  <li><code>MPU->RBAR = ARM_MPU_RBAR(1, SDRAM_NC_BASE_ADDR)</code>：区域 1，基址 0xC1C00000（4 MB 对齐）。</li>
+  <li><code>MPU->RASR = ARM_MPU_RASR(0, AP_FULL, 1, 0, 0, 0, 0, REGION_SIZE_4MB)</code>：TEX=1、C=0、B=0 → Normal 内存但内外都不可缓存。</li>
+  <li><code>ARM_MPU_Enable(MPU_CTRL_PRIVDEFENA_Msk)</code>：使能 MPU，未覆盖区域走默认映射。</li>
+  <li><code>SCB_EnableICache()</code> / <code>SCB_EnableDCache()</code>：开缓存。<b>顺序不能反</b>，否则开缓存瞬间可能把脏数据留在缓存里。</li>
+</ol>
+<div class="note">为什么必须非缓存：CPU 写显存后数据可能停在 D-Cache，TLI/IPA 读到的是旧值 → 局部花屏。把显存区整体设为不可缓存，用一点性能换正确性。</div>
+</details>
+
+<h2 id="sdram">11. sdram.c —— EXMC SDRAM 初始化与自检</h2>
+<details>
+<summary>逐函数讲解</summary>
+
+<h3>11.1 常量</h3>
+<p>模式寄存器位：突发长度 1（0x0000）、顺序突发（0x0000）、CAS 延迟 3（0x0030）、标准模式（0x0000）、单次写（0x0200）。<code>SDRAM_TIMEOUT=0xFFFF</code> 轮询上限。</p>
+
+<h3>11.2 函数</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>static void SDRAM_Delay(uint32_t count)</code></td><td>计数 / 无</td><td>循环延时，count=100 约 10 ms。</td></tr>
+  <tr><td><code>static void SDRAM_Gpio_Init(uint32_t port,uint32_t pins)</code></td><td>端口、引脚 / 无</td><td>统一把一组引脚配成 AF12（EXMC）、推挽、高速。</td></tr>
+  <tr><td><code>static void SDRAM_Gpio_Config(void)</code></td><td>无 / 无</td><td>按原理图逐组配置 A0~A12、BA0/1、DQ0~15、DM0/1、CS/CKE/CLK/RAS/CAS/WE。<b>引脚必须按坐标几何关系配对</b>。</td></tr>
+  <tr><td><code>void SDRAM_Config(void)</code></td><td>无 / 无</td><td>时序参数（LMRD=2、XSRD=12、RASD=8、ARFD=11、WRD=2、RPD=4、RCD=4）；器件参数（列 9 位、行 13 位、16 位总线、4 bank、CAS=3、SDCLK 3 周期）；命令序列：时钟使能 → <b>延时 ≥10 ms</b> → 全部预充电 → 自动刷新 ×8 → 加载模式寄存器 → 刷新计数 1542。每条命令前都等 <code>NREADY</code> 并带超时。</td></tr>
+  <tr><td><code>void SDRAM_Test(void)</code></td><td>无 / 无</td><td>全片按 <code>(i&amp;0xFFFF)^0xA5A5</code> 写入再读回比较，打印前 5 个错误地址与统计。特征值与地址相关，避免“全 0 也能过”。</td></tr>
+</table>
+<div class="warn"><code>SDRAM_Test</code> 会写满 32 MB，<b>绝不能放进上电流程</b>：显存就在 SDRAM 里，会把画面冲掉。它只用于离线验证。</div>
+</details>
+
+<h2 id="display">12. bsp_lcd_display.c/h —— TLI 点屏</h2>
+<details open>
+<summary>逐函数讲解</summary>
+
+<h3>12.1 关键宏（bsp_lcd_display.h）</h3>
+<table>
+  <tr><th>宏</th><th>值</th><th>说明</th></tr>
+  <tr><td><code>LTDC_LAYER0_FRAMEBUFFER</code></td><td><code>LTDC_LAYER0_ADDR</code></td><td>图层0 显存（RGB565）</td></tr>
+  <tr><td><code>LTDC_LAYER1_FRAMEBUFFER</code></td><td><code>LTDC_LAYER1_ADDR</code></td><td>图层1 显存（ARGB1555）</td></tr>
+  <tr><td><code>USB_PIXEL_FORMAT</code></td><td><code>LAYER_PPF_RGB565</code></td><td>图层0 像素格式</td></tr>
+  <tr><td><code>LTDC_LAYER1_*</code></td><td>ARGB1555</td><td>叠加层像素格式</td></tr>
+  <tr><td><code>LTDC_R3_GPIO_*</code> 等</td><td>逐位引脚/AF 宏</td><td>RGB 数据线与 HS/VS/DE/PCLK/BL 的端口、引脚、复用号</td></tr>
+</table>
+<p class="small">文件级变量：<code>screen_parameter_t* param</code> 指向当前屏幕参数（来自 <code>screen.c</code> 的表）；<code>static uint8_t lcd_active_layer</code> 记录当前绘图目标层。</p>
+
+<h3>12.2 函数</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>void LCD_Display_Init(void)</code></td><td>无 / 无</td><td>① 取当前屏参数；② 开 TLI 时钟；③ 配置 PLL2（PSC/N/P/Q/R 来自屏参数），输出 PLL2R，TLI 时钟 8 分频；④ 等 PLL2 稳定；⑤ 配 TLI 信号极性（HS/VS/DE 低有效，像素时钟 TLI）；⑥ 由 hsw/hbp/hfp/vsw/vbp/vfp 与分辨率算出同步宽度、后沿、有效区、总长；⑦ 背景色设为白色（0xFF/0xFF/0xFF）；⑧ 图层0：窗口 = 同步后沿开始、铺满有效区，PPF=RGB565，<code>bytes_per_pixel</code> 由格式推导，常量 Alpha=255，ACF1/ACF2 用 SA，帧缓冲地址/行长度(+3)/步幅/行数，<code>tli_layer_init</code>；⑨ 关抖动（避免 RGB565 颗粒感）；⑩ 使能图层0、请求重载、<code>tli_enable</code>。</td></tr>
+  <tr><td><code>void LCD_Display_Pin_Init(void)</code></td><td>无 / 无</td><td>把 R/G/B 数据线、HS/VS/DE/PCLK 配成对应 AF；背光 BL 配推挽输出并默认拉低（灭）。</td></tr>
+  <tr><td><code>void LCD_Display_BL_ENABLE(uint8_t state)</code></td><td>1=开 0=关 / 无</td><td>背光引脚置位/复位。</td></tr>
+  <tr><td><code>uint16_t LCD_Get_Layer0_Width/Height(void)</code></td><td>无 / 像素</td><td>返回 <code>param-&gt;pixel_width/height</code>。</td></tr>
+  <tr><td><code>uint32_t LCD_Get_Layer0_FrameBuffer(void)</code></td><td>无 / 地址</td><td>返回图层0 显存地址。</td></tr>
+  <tr><td><code>void LCD_Layer1_Init(void)</code></td><td>无 / 无</td><td>图层1：窗口同图层0，PPF=ARGB1555，常量 Alpha=255，窗口外透明，混合因子 <code>PASA</code>（像素 Alpha × 常量 Alpha），帧缓冲 = 图层0 + 512 KB，行长度按 2 字节/像素。</td></tr>
+  <tr><td><code>void LCD_Select_Layer(uint8_t layer)</code></td><td>0/1 / 无</td><td>切换后续绘图目标层，非法值按 1 处理。</td></tr>
+  <tr><td><code>uint8_t LCD_Get_Active_Layer(void)</code></td><td>无 / 0/1</td><td>读当前层。</td></tr>
+  <tr><td><code>uint32_t LCD_Get_Active_FrameBuffer(void)</code></td><td>无 / 地址</td><td>按当前层返回显存地址，绘图函数只认这个。</td></tr>
+  <tr><td><code>uint16_t LCD_Get_Active_Width/Height(void)</code></td><td>无 / 像素</td><td>统一返回屏参数。</td></tr>
+  <tr><td><code>uint32_t LCD_Get_Active_Format(void)</code></td><td>无 / PPF</td><td>返回当前层像素格式，供绘图函数按格式换算。</td></tr>
+  <tr><td><code>void LCD_Layer1_Window_Config(uint16_t x,uint16_t y,uint16_t w,uint16_t h)</code></td><td>起点与尺寸 / 无</td><td>在图层1 上开窗口：显存仍按整屏宽度排列，帧缓冲基址 = 图层1 基址 + (y*屏宽+x)*2，行长度按 w 计算；这样绘图函数继续用屏幕绝对坐标。</td></tr>
+</table>
+</details>
+
+<h2 id="draw">13. bsp_lcd_draw.c/h + screen.c/h + font.h —— 绘图基元与字库</h2>
+<details open>
+<summary>逐函数讲解</summary>
+
+<h3>13.1 screen.c/h</h3>
+<p><code>screen_item_t</code> 枚举四种屏；<code>screen_parameter_t</code> 含 hsw/hbp/hfp/vsw/vbp/vfp、分辨率、PLL2 五个参数。<code>screen_device[]</code> 表里第 4 项 <code>rgb_480_272_4_3inch_1</code> 为当前屏：hsw=41、hbp=8、hfp=4、vsw=10、vbp=2、vfp=4、480×272、PLL2_PSC=25、N=300、P/Q/R=3。</p>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用</th></tr>
+  <tr><td><code>void Screen_Set_Item(screen_item_t screen)</code></td><td>屏编号 / 无</td><td>记录当前选中屏</td></tr>
+  <tr><td><code>screen_item_t Screen_Get_Item(void)</code></td><td>无 / 屏编号</td><td>读当前选中屏</td></tr>
+  <tr><td><code>screen_parameter_t* Screen_Get_Param(screen_item_t screen)</code></td><td>屏编号 / 参数指针</td><td>返回参数表项指针（<b>注意不做越界检查</b>，调用方保证编号合法）</td></tr>
+</table>
+
+<h3>13.2 font.h</h3>
+<table>
+  <tr><th>变量</th><th>结构</th><th>含义</th></tr>
+  <tr><td><code>font24[95][36]</code></td><td>95 个 ASCII（0x20~0x7E），每字符 36 字节</td><td>24 像素高、12 像素宽：每列 3 字节（24 位）共 12 列 → 36 字节；按列存储，高位在上</td></tr>
+  <tr><td><code>font24_cn[9][72]</code></td><td>9 个汉字，每个 72 字节</td><td>24×24 点阵：每行 3 字节 × 24 行 = 72 字节；索引 0~8 依次为“华嵌智能欢迎使用”</td></tr>
+</table>
+
+<h3>13.3 bsp_lcd_draw.c</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>uint8_t LCD_Draw_Config(void)</code></td><td>无 / 0</td><td>点屏总入口：<code>Screen_Set_Item(rgb_480_272_4_3inch_1)</code> → <code>LCD_Display_Init</code> → <code>LCD_Display_Pin_Init</code> → 整屏填蓝 → 开背光。</td></tr>
+  <tr><td><code>void Test_Fill_Full_Color(uint32_t color)</code></td><td>ARGB8888 / 无</td><td>按当前层格式算每像素字节数与行跨度，整屏填色；用于上电自检与清屏。</td></tr>
+  <tr><td><code>void LCD_DrawPixel(uint16_t Xpos,uint16_t Ypos,uint32_t RGB_Code)</code></td><td>坐标、颜色 / 无</td><td>偏移 = <code>y*width + x</code>；按当前层格式分支：ARGB8888 直接写 32 位；RGB888 写 3 字节；RGB565 取 R 高 5 位/G 高 6 位/B 高 5 位拼 16 位；ARGB1555 取 A 最高位 + R/G/B 各高 5 位；其余格式按各自位宽打包。<b>颜色统一传 ARGB8888</b>，函数内部换算，调用方不关心格式。</td></tr>
+  <tr><td><code>void Lcd_Display_Character(uint16_t x,uint16_t y,char character,uint8_t font_size,uint32_t text_color)</code></td><td>坐标、字符、字号、颜色 / 无</td><td>过滤不可打印字符；<code>char_index = character - ' '</code>；<code>font_data_size = 每列字节数 × (字号/2)</code>；逐字节逐位（MSB 先）判断是否画点；每画 1 位 <code>current_y++</code>，满 <code>font_size</code> 换列 <code>current_x++</code>；越界立即返回。</td></tr>
+  <tr><td><code>void Lcd_Display_String(...)</code></td><td>起点、区域、字号、字符串、颜色 / 无</td><td>按区域宽高自动换行、识别 <code>\n</code>，内部逐个字符调 <code>Lcd_Display_Character</code>。</td></tr>
+  <tr><td><code>void Lcd_Display_Chinese_Character(uint16_t x,uint16_t y,uint8_t char_index,uint32_t text_color)</code></td><td>坐标、汉字索引、颜色 / 无</td><td>从 <code>font24_cn[char_index]</code> 取 72 字节，按 24×24 逐位画。</td></tr>
+  <tr><td><code>void Lcd_Display_Chinese_String(...)</code></td><td>起点、区域、字节串、长度、颜色 / 无</td><td>按字节对映射到汉字索引（表由调用方约定），逐字显示。</td></tr>
+  <tr><td><code>void LCD_Fill_Rect(uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint32_t color)</code></td><td>矩形与颜色 / 无</td><td>双重循环调 <code>LCD_DrawPixel</code>，越界自动截断。</td></tr>
+  <tr><td><code>void LCD_DrawLine(uint16_t x0,uint16_t y0,uint16_t x1,uint16_t y1,uint32_t color)</code></td><td>两端点、颜色 / 无</td><td>Bresenham 算法：<code>err=dx-dy</code>，每步按 <code>e2</code> 与 <code>-dy/dx</code> 比较决定 x/y 递进，无浮点、无除法。</td></tr>
+</table>
+</details>
+
+<h2 id="ipa">14. bsp_ipa.c/h —— IPA 搬屏</h2>
+<details>
+<summary>逐函数讲解</summary>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>void ipa_config(uint32_t src_addr)</code></td><td>源缓冲地址 / 无</td><td>开 IPA 时钟 → <code>ipa_deinit</code> → 前景直搬目标（<code>IPA_FGTODE</code>，不做格式转换）；目标结构：RGB565、<code>LTDC_LAYER0_FRAMEBUFFER</code>、宽高取当前屏、行偏移 0；前景结构：源地址、RGB565、Alpha 模式 0；最后清一次 <code>FTF</code> 标志。</td></tr>
+  <tr><td><code>ipa_transfer_enable()</code>（库函数）</td><td>无 / 无</td><td>启动一次搬运；由 flush 回调调用。</td></tr>
+</table>
+<div class="note">为什么整屏搬：LVGL 的渲染缓冲是整屏 RGB565，IPA 一次整屏复制到图层0 显存，比 CPU 逐像素拷快得多。</div>
+</details>
+
+<h2 id="uiport">15. LVGL 移植层</h2>
+<details open>
+<summary>lv_port_disp_template.c / lv_port_indev_template.c</summary>
+
+<h3>15.1 lv_port_disp_template.c</h3>
+<table>
+  <tr><th>项</th><th>内容</th></tr>
+  <tr><td>分辨率</td><td><code>MY_DISP_HOR_RES=480</code>、<code>MY_DISP_VER_RES=272</code></td></tr>
+  <tr><td>渲染缓冲</td><td><code>static uint32_t buf_1_1 = LVGL_DRAW_BUF_ADDR;</code> 整屏 <code>480*272*2</code> 字节，位于非缓存区</td></tr>
+  <tr><td>缓冲模式</td><td><code>LV_DISPLAY_RENDER_MODE_DIRECT</code>（单缓冲整屏渲染）</td></tr>
+</table>
+<table>
+  <tr><th>函数</th><th>作用与要点</th></tr>
+  <tr><td><code>void lv_port_disp_init(void)</code></td><td>先 <code>disp_init()</code>（点屏 + 配 IPA），再 <code>lv_display_create(480,272)</code>、绑 <code>disp_flush</code>、<code>lv_display_set_buffers</code> 指定 SDRAM 缓冲。</td></tr>
+  <tr><td><code>static void disp_init(void)</code></td><td><code>LCD_Draw_Config()</code> + <code>ipa_config(buf_1_1)</code>。</td></tr>
+  <tr><td><code>static void disp_flush(lv_display_t*, const lv_area_t*, uint8_t*)</code></td><td>若允许刷新：<code>ipa_transfer_enable()</code> → 等 <code>IPA_INT_FLAG_FTF</code> → <b>清 FTF</b> → <code>lv_display_flush_ready()</code>。清 FTF 是关键，不清则下一次搬运不启动，屏幕停在第一帧。</td></tr>
+  <tr><td><code>void disp_enable_update/disable_update(void)</code></td><td>开关刷新（调试用）。</td></tr>
+</table>
+
+<h3>15.2 lv_port_indev_template.c</h3>
+<table>
+  <tr><th>函数</th><th>作用与要点</th></tr>
+  <tr><td><code>void lv_port_indev_init(void)</code></td><td><code>touchpad_init()</code> → <code>lv_indev_create()</code> → 类型 <code>LV_INDEV_TYPE_POINTER</code> → 绑 <code>touchpad_read</code>。</td></tr>
+  <tr><td><code>static void touchpad_init(void)</code></td><td>调 <code>LCD_Touch_Config()</code> 完成 GT1158 复位与地址探测。</td></tr>
+  <tr><td><code>static void touchpad_read(lv_indev_t*, lv_indev_data_t*)</code></td><td>用 <code>static last_x/last_y</code> 记住最后坐标；<code>touchpad_is_pressed()</code> 为真则 <code>state=PRESSED</code> 并更新坐标，否则 <code>RELEASED</code>；每次都把坐标写入 <code>data-&gt;point</code>。</td></tr>
+  <tr><td><code>static bool touchpad_is_pressed(void)</code></td><td><code>GTP_Execu(&amp;input_x,&amp;input_y)==1</code>。</td></tr>
+  <tr><td><code>static void touchpad_get_xy(int32_t*,int32_t*)</code></td><td>把 <code>input_x/input_y</code> 交给调用方。</td></tr>
+</table>
+<div class="note">LVGL 的输入读取是“轮询”模型：<code>lv_timer_handler</code> 内部按周期调用 <code>touchpad_read</code>，所以 I2C 读不会发生在中断里，符合 PDF 要求。</div>
+</details>
+
+<h2 id="uitest">16. ui_test.c/h —— Day1 最小测试页</h2>
+<details>
+<summary>逐函数讲解</summary>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>static void count_label_refresh(void)</code></td><td>无 / 无</td><td><code>lv_label_set_text_fmt(label_count,"CLICK: %u",click_count)</code>，把计数写回标签。</td></tr>
+  <tr><td><code>static void count_btn_event(lv_event_t *e)</code></td><td>事件 / 无</td><td>只处理 <code>LV_EVENT_CLICKED</code>：计数 +1 并刷新标签。</td></tr>
+  <tr><td><code>static void reset_btn_event(lv_event_t *e)</code></td><td>事件 / 无</td><td>点击清零并刷新标签。</td></tr>
+  <tr><td><code>static lv_obj_t *color_block_create(parent,x,y,w,h,color)</code></td><td>父对象、位置尺寸、颜色 / 对象指针</td><td>建纯色矩形：设位置尺寸、背景色与覆盖率、去边框、圆角 4、去掉滚动标志。</td></tr>
+  <tr><td><code>static void button_config(lv_obj_t *btn)</code></td><td>按钮 / 无</td><td>显式补 <code>LV_OBJ_FLAG_CLICKABLE</code>（本工程 LVGL 下按钮默认丢该标志），并设聚焦态黄色描边（宽 3、色 0xFFD54F、pad 2）。</td></tr>
+  <tr><td><code>void UI_Test_Create(void)</code></td><td>无 / 无</td><td>屏幕底色 0x0A3D62 → 三个色块（红/绿/蓝各 120×60）→ 计数标签（20,100）→ COUNT 按钮（20,140,180×60）→ RESET 按钮（240,140,180×60）→ 建焦点组并加入两个按钮，默认聚焦 COUNT。</td></tr>
+  <tr><td><code>void UI_Test_Focus_Next(void)</code></td><td>无 / 无</td><td><code>lv_group_focus_next</code>，SW3 短按调用。</td></tr>
+  <tr><td><code>void UI_Test_Activate(void)</code></td><td>无 / 无</td><td>取 <code>lv_group_get_focused</code>，对其发 <code>LV_EVENT_CLICKED</code>，等价于手指点一下，SW4 短按调用。</td></tr>
+</table>
+</details>
+
+<h2 id="misc">17. usart.c/h、gd32h7xx_it.c 及其它</h2>
+<details>
+<summary>逐函数讲解</summary>
+<h3>17.1 usart.c/h</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>作用与要点</th></tr>
+  <tr><td><code>void USART_Config(void)</code></td><td>无 / 无</td><td>PA9 TX（AF7 推挽）、PA10 RX（AF7 上拉）；115200、8 数据位、无校验、1 停止位；开接收非空中断，NVIC 优先级 2；使能 USART0。</td></tr>
+  <tr><td><code>void usart_SendByte(uint32_t usart_periph,uint8_t ch)</code></td><td>外设、字节 / 无</td><td>写数据后等 <code>TBE</code>（发送缓冲空）。</td></tr>
+  <tr><td><code>void usart_SendString(uint32_t usart_periph,const char *str)</code></td><td>外设、字符串 / 无</td><td>逐字节发送，<b>最后等 <code>TC</code></b>（传输完成），只等 TBE 会截断最后一个字节。</td></tr>
+  <tr><td><code>void usart_SendUint(uint32_t usart_periph,uint32_t num)</code></td><td>外设、整数 / 无</td><td>十进制逐位反转输出，用于打印主频、计数等。</td></tr>
+  <tr><td><code>void USART0_IRQHandler(void)</code></td><td>无 / 无</td><td>收到字节回显（调试用）。</td></tr>
+</table>
+
+<h3>17.2 gd32h7xx_it.c</h3>
+<table>
+  <tr><th>函数</th><th>作用</th></tr>
+  <tr><td><code>void SysTick_Handler(void)</code></td><td>唯一业务中断入口：转调 <code>SYSTICK_1ms_Handler()</code></td></tr>
+  <tr><td><code>NMI/HardFault/MemManage/BusFault/UsageFault_Handler</code></td><td>异常时死循环，便于调试器现场定位</td></tr>
+</table>
+</details>
+
+<h2 id="rules">18. 命名约定、编码约定与分层规则</h2>
+<h3>18.1 命名</h3>
+<table>
+  <tr><th>类别</th><th>规则</th><th>示例</th></tr>
+  <tr><td>模块前缀</td><td>文件名/模块名大写作前缀，动词在前</td><td><code>LED_Config</code>、<code>KEY_Scan_10ms</code>、<code>BUZZER_Beep</code></td></tr>
+  <tr><td>静态内部函数</td><td><code>static</code> + 模块前缀，不对外的加 <code>static</code></td><td><code>static void KEY_Push(...)</code></td></tr>
+  <tr><td>常量/宏</td><td>全大写 + 下划线，带单位或含义</td><td><code>TOUCH_HOLD_TIMEOUT_MS</code>、<code>KEY_EVENT_SHORT</code></td></tr>
+  <tr><td>坐标/尺寸</td><td><code>x/y</code>、<code>w/h</code>、<code>Xpos/Ypos</code>（沿用野火风格）</td><td><code>LCD_DrawPixel(Xpos,Ypos,RGB_Code)</code></td></tr>
+  <tr><td>错误返回</td><td>统一 <code>0=成功、1=失败</code>；有值返回则直接返回值</td><td><code>I2C_Touch_Read_Reg</code>、<code>TOUCH_Scan</code></td></tr>
+</table>
+
+<h3>18.2 编码与文件规则</h3>
+<table>
+  <tr><th>规则</th><th>说明</th></tr>
+  <tr><td>文件编码</td><td><code>User/</code> 下除 <code>bsp_lcd_display.*</code> 外均为 GB2312；<code>bsp_lcd_display.c/h</code>、<code>lv_port_disp_template.c</code> 为 UTF-8。改文件前先确认编码，避免中文注释变乱码。</td></tr>
+  <tr><td>新增源文件</td><td>放 <code>User/</code>，并登记进 Keil 工程 User 组，否则不参与编译。</td></tr>
+  <tr><td>不引第三方库</td><td>除 GD 固件库与 LVGL 外不新增依赖。</td></tr>
+  <tr><td>分层</td><td>硬件驱动（i2c_touch/bsp_lcd_*/sdram/mpu/pwm/led/key/buzzer）→ 服务（ui_test、systick 调度）→ 应用编排（main）。</td></tr>
+</table>
+
+<h2 id="pitfalls">19. 代码层踩坑记录（现象 → 原因 → 修法）</h2>
+<table>
+  <tr><th>现象</th><th>原因</th><th>修法</th></tr>
+  <tr><td>SDRAM 初始化后 CPU 停住、屏黑背光不亮</td><td>SDRAM 引脚未按原理图坐标几何关系配对</td><td>按核心板原理图逐组核对 A/DQ/BA/DM/控制线（见 <code>SDRAM_Gpio_Config</code>）</td></tr>
+  <tr><td>后续 SDRAM 命令被忽略</td><td>CKE 使能后未等 ≥10 ms 就发预充电</td><td><code>SDRAM_Delay(100)</code> 后再发命令</td></tr>
+  <tr><td>屏幕偶发花屏</td><td>显存落在可缓存区，CPU 写完还在 D-Cache</td><td>MPU 把显存所在 4 MB 设 non-cacheable；缓冲地址全部改为 <code>LTDC_LAYER0/1_ADDR</code>、<code>LVGL_DRAW_BUF_ADDR</code></td></tr>
+  <tr><td>只有底色，控件不显示 / 之后界面不再更新</td><td>IPA <code>FTF</code> 只在初始化清过一次，后续搬运不启动</td><td><code>disp_flush</code> 里每次等完 FTF 立即清除</td></tr>
+  <tr><td>触摸按下没反应、点按钮无点击</td><td>① <code>lv_button</code> 默认 <code>CLICKABLE</code> 丢失；② 默认主题不画聚焦描边；③ 50 ms 轮询下无新数据就判松开</td><td>① <code>button_config</code> 显式补标志；② 显式设 <code>LV_STATE_FOCUSED</code> 描边；③ <code>TOUCH_Scan</code> 保持按下直到收到抬手事件（3 s 兜底）</td></tr>
+  <tr><td>I2C 读几次后全部超时</td><td>v2 外设 STOP 未收尾、总线 BUSY 卡死</td><td>按官方例程补 <code>reload/TC/STPDET</code> 流程，并加 <code>I2C_Touch_Bus_Recover</code> 九时钟自救</td></tr>
+  <tr><td>PWM 完全无波形</td><td>TIMER40 属互补输出定时器，未开 POEN</td><td><code>timer_primary_output_config(TIMER40,ENABLE)</code></td></tr>
+  <tr><td>串口最后 1 字节丢失</td><td>只等 TBE 不等 TC</td><td><code>usart_SendString</code> 末尾等 <code>USART_FLAG_TC</code></td></tr>
+  <tr><td>上电画面被冲掉</td><td>把 <code>SDRAM_Test()</code> 放进启动流程</td><td>自检只做离线验证，不参与上电流程</td></tr>
+</table>
+
+<h2 id="index">20. 函数速查索引</h2>
+<table>
+  <tr><th>函数</th><th>所在文件</th><th>一句话职责</th></tr>
+  <tr><td>main</td><td>main.c</td><td>启动编排 + 主循环</td></tr>
+  <tr><td>APP_Key_Process</td><td>main.c</td><td>消费按键事件：蜂鸣/LED/焦点</td></tr>
+  <tr><td>SYSTICK_Config / Task_Add / Task_Run / Get_Ms / 1ms_Handler</td><td>systick.c</td><td>1 ms 时基与周期任务调度</td></tr>
+  <tr><td>PWM_Timer_Clock_Get / PWM_Config / PWM_Set_Duty</td><td>pwm.c</td><td>LED1 1 kHz PWM</td></tr>
+  <tr><td>LED_Config / LED_Set</td><td>led.c</td><td>三路 LED 控制</td></tr>
+  <tr><td>KEY_Config / KEY_Scan_10ms / KEY_Event_Get / KEY_Push / KEY_Read_Raw</td><td>key.c</td><td>按键去抖、长短按、事件队列</td></tr>
+  <tr><td>BUZZER_Config / On / Off / Beep / Task</td><td>buzzer.c</td><td>非阻塞蜂鸣</td></tr>
+  <tr><td>I2C_Touch_Init / Write_Reg / Read_Reg 及内部 helpers</td><td>i2c_touch.c</td><td>I2C2 寄存器读写与总线恢复</td></tr>
+  <tr><td>TOUCH_Config / TOUCH_Scan / GTP_Execu / LCD_Touch_Config</td><td>bsp_lcd_touch.c</td><td>GT1158 触摸</td></tr>
+  <tr><td>MPU_Config</td><td>mpu.c</td><td>末 4 MB 非缓存 + I/D-Cache</td></tr>
+  <tr><td>SDRAM_Config / SDRAM_Test</td><td>sdram.c</td><td>EXMC SDRAM 初始化与自检</td></tr>
+  <tr><td>LCD_Display_Init / Pin_Init / BL_ENABLE / Layer1_Init / Select_Layer / 各 Get_* / Layer1_Window_Config</td><td>bsp_lcd_display.c</td><td>TLI 点屏与图层管理</td></tr>
+  <tr><td>LCD_Draw_Config / Test_Fill_Full_Color / LCD_DrawPixel / Lcd_Display_Character / String / 汉字 / Fill_Rect / DrawLine</td><td>bsp_lcd_draw.c</td><td>绘图基元与字库渲染</td></tr>
+  <tr><td>Screen_Set_Item / Get_Item / Get_Param</td><td>screen.c</td><td>屏幕参数表访问</td></tr>
+  <tr><td>ipa_config</td><td>bsp_ipa.c</td><td>整屏搬运配置</td></tr>
+  <tr><td>lv_port_disp_init / disp_flush</td><td>lv_port_disp_template.c</td><td>LVGL 显示端口</td></tr>
+  <tr><td>lv_port_indev_init / touchpad_read / is_pressed / get_xy</td><td>lv_port_indev_template.c</td><td>LVGL 输入端口</td></tr>
+  <tr><td>UI_Test_Create / Focus_Next / Activate + 内部回调</td><td>ui_test.c</td><td>Day1 最小测试页</td></tr>
+  <tr><td>USART_Config / SendByte / SendString / SendUint</td><td>usart.c</td><td>调试串口</td></tr>
+  <tr><td>SysTick_Handler 及异常处理</td><td>gd32h7xx_it.c</td><td>中断入口</td></tr>
+</table>
+
+
+<h2 id="canbus">21. can_bus.c/h —— CAN2 底层驱动（Day2）</h2>
+<details open>
+<summary>位时序推导、邮箱模型与逐函数讲解</summary>
+
+<h3>21.1 位时序推导（不是照抄参数）</h3>
+<table>
+  <tr><th>项</th><th>取值</th><th>推导</th></tr>
+  <tr><td>CAN 时钟源</td><td>CK_HXTAL 25 MHz</td><td><code>rcu_can_clock_config(IDX_CAN2,RCU_CANSRC_HXTAL)</code>，不随 APB2 分频变化</td></tr>
+  <tr><td>预分频</td><td><code>prescaler=5</code>（寄存器 BAUDPSC=4）</td><td>tq 时钟 = 25 MHz / 5 = 5 MHz</td></tr>
+  <tr><td>位时间</td><td>10 TQ = 1(同步) + 2(PTS) + 5(PBS1) + 2(PBS2)</td><td>5 MHz / 10 = 500 kbps</td></tr>
+  <tr><td>采样点</td><td>(1+2+5)/10 = 80%</td><td>与 PDF 要求一致</td></tr>
+  <tr><td>SJW</td><td>2 TQ</td><td>再同步补偿宽度</td></tr>
+</table>
+<div class="note">库函数 <code>can_init</code> 内部对各段做 <code>-1</code>，所以传参是“实际段数”而不是寄存器值；传错会得到另一个波特率，且不会报错。</div>
+
+<h3>21.2 邮箱模型（与经典 CAN 例程不同）</h3>
+<p>GD32H7 的 CAN 是 CAN FD IP 的邮箱/RAM 结构：每个邮箱有 MDES0/MDES1/数据区，CODE 域表示状态（EMPTY=4、FULL=2、OVERRUN=6、TX_DATA=12、TX_INACTIVE=8、ABORT=9）。</p>
+<table>
+  <tr><th>邮箱</th><th>用途</th><th>初始 CODE</th></tr>
+  <tr><td>0</td><td>发送 0x201/0x202</td><td><code>CAN_MB_TX_STATUS_INACTIVE</code></td></tr>
+  <tr><td>1</td><td>接收 0x301</td><td><code>CAN_MB_RX_STATUS_EMPTY</code></td></tr>
+  <tr><td>2</td><td>接收 0x302</td><td><code>CAN_MB_RX_STATUS_EMPTY</code></td></tr>
+</table>
+
+<h3>21.3 过滤</h3>
+<p><code>CAN_RMPUBF</code> 是<b>掩码</b>（1=参与比较），标准帧 ID 位于描述符 bit18~28，因此掩码取 <code>0x1FFC0000</code>；两个接收邮箱各自填自己的 ID，硬件只放行 0x301/0x302，扩展帧因 IDE 比较不通过被拒。</p>
+
+<h3>21.4 函数</h3>
+<table>
+  <tr><th>函数</th><th>参数 / 返回</th><th>要点</th></tr>
+  <tr><td><code>CAN_Bus_Config()</code></td><td>无 / 0 成功</td><td>时钟→GPIO(AF5)→<code>can_init</code>→装 TX/RX 邮箱→<code>can_operation_mode_enter(NORMAL)</code>→开总线关闭自动恢复</td></tr>
+  <tr><td><code>CAN_Bus_Send(frame)</code></td><td>帧 / 0 成功、3 忙</td><td>校验 ID≤0x7FF、DLC≤8；邮箱非空闲先“中止→复查”，仍忙返回 BUSY；写 CODE=TX_DATA 即触发发送</td></tr>
+  <tr><td><code>CAN_Bus_Receive(frame)</code></td><td>出参帧 / 0 成功</td><td>轮询两个接收邮箱，FULL/OVERRUN 才读；<code>can_mailbox_receive_data_read</code> 内部处理 BUSY、清 MSx、读 TIMER 解锁；读完重新装填 EMPTY</td></tr>
+  <tr><td><code>CAN_Bus_Get_Stat()</code></td><td>无 / 统计指针</td><td>tx_ok / tx_busy / rx_ok / rx_drop</td></tr>
+</table>
+<div class="warn">两个必踩的坑：① <code>can_init</code> 会把邮箱 RAM 清零，CODE=0 不是“发送空闲”，必须显式预置 TX 邮箱；② 总线只有一个节点时没有 ACK，帧会一直重发占住邮箱，表现为“发送失败/忙”。</div>
+</details>
+
+<h2 id="canproto">22. can_protocol.c/h —— 四类帧编解码</h2>
+<details open>
+<summary>位域、偏移与非法帧校验</summary>
+<table>
+  <tr><th>帧</th><th>DLC</th><th>数据域</th></tr>
+  <tr><td>0x201</td><td>4</td><td>[0] 目标温度×2、[1] 风量 1~7、[2] 标志、[3] 序号</td></tr>
+  <tr><td>0x202</td><td>1</td><td>[0] 命令码 0~5</td></tr>
+  <tr><td>0x301</td><td>5</td><td>[0] 实温×2+80、[1] 目标温度×2、[2] 风量、[3] 标志、[4] 故障位</td></tr>
+  <tr><td>0x302</td><td>4</td><td>[0..1] 车速×100 小端、[2..3] 转速小端</td></tr>
+</table>
+<p>标志字节：bit0~1 出风（0 吹面/1 吹脚/2 除霜）、bit2 制冷、bit3 内循环、bit4~5 座椅加热、bit6 阅读灯、bit7 必须为 0。</p>
+<table>
+  <tr><th>函数</th><th>作用</th></tr>
+  <tr><td><code>CAN_Proto_Encode_ACControl / Encode_DriveCmd</code></td><td>先校验取值范围，再按字节写入；非法输入直接返回 <code>CAN_PROTO_ERR_PARAM</code></td></tr>
+  <tr><td><code>CAN_Proto_Decode_BodyStatus / Decode_DriveStatus</code></td><td>先校验 ID/DLC，再解析位域与小端；任何一步失败都<b>不写状态</b></td></tr>
+  <tr><td><code>CAN_Proto_Flags_To_Bytes / From_Bytes</code></td><td>位域打包/解包；bit7 置位或座椅档 &gt;3、出风 &gt;2 判非法</td></tr>
+  <tr><td><code>CAN_Proto_RealTemp_To_X2 / X2_To_RealTemp</code></td><td>实温与 ×2 值的对称换算（±80 偏移），越界夹紧</td></tr>
+</table>
+</details>
+
+<h2 id="vehstate">23. vehicle_state.c/h —— 车辆状态与确认状态机</h2>
+<details open>
+<summary>全局状态、超时与五态确认</summary>
+<table>
+  <tr><th>字段</th><th>含义</th></tr>
+  <tr><td><code>body / drive</code></td><td>0x301 / 0x302 解析结果</td></tr>
+  <tr><td><code>can_connected</code></td><td>收到第一帧后置 1，<b>永不回落</b>；断线由 <code>can_timeout</code> 表达</td></tr>
+  <tr><td><code>can_timeout</code></td><td>距最近状态帧超过 1200 ms 置 1，收到新帧清零</td></tr>
+  <tr><td><code>last_ac / ack_state</code></td><td>最近一次 0x201 内容与确认状态（READY/WAIT/CONFIRMED/TIMEOUT/SENDFAIL）</td></tr>
+  <tr><td><code>ack_mismatch_count</code></td><td>回显字段不一致次数，用于反向用例</td></tr>
+</table>
+<table>
+  <tr><th>函数</th><th>要点</th></tr>
+  <tr><td><code>Vehicle_State_Poll()</code></td><td>10 ms 周期任务：排空接收队列→解析刷新→判 1.2 s 超时→判 500 ms 确认超时</td></tr>
+  <tr><td><code>Vehicle_State_Send_AC()</code></td><td>序号自增→编码→发送→进入 WAIT 并记录时刻</td></tr>
+  <tr><td><code>Vehicle_State_FieldsMatch()</code></td><td>目标温度、风量、出风、制冷、内循环、座椅加热、阅读灯 7 项逐项比较</td></tr>
+  <tr><td><code>Vehicle_State_Temp_Step / Fan_Step</code></td><td>温度 0.5℃ 步进夹紧 32~60；风量 1~7 循环</td></tr>
+</table>
+<div class="note">0x301 没有序号字段，序号只做本地递增与日志追踪；回显比对靠 7 个语义字段。这是 PDF 表述与报文定义之间的差异，已在实现中按此处理。</div>
+</details>
+<hr>
+<p class="small">本页为静态讲解文档，内容与工作区代码（提交 d6b0d42）一致。修改代码后请同步更新对应章节。</p>
+
+</main>
+</body>
+</html>
