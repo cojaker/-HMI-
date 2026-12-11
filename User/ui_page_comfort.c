@@ -76,17 +76,18 @@ void UI_Page_Comfort_Create(void){
 	lv_obj_t *card_l = UI_Theme_Panel(page,8,4,232,180);
 	lv_obj_t *card_r = UI_Theme_Panel(page,248,4,224,180);
 
-	UI_Theme_Label(card_l,"座椅加热",12,8,UI_COLOR_MUTED);
-	lbl_seat = UI_Theme_Big(card_l,"0",104,36,UI_COLOR_TEXT);
-	UI_Theme_Label(card_l,"0-3",96,92,UI_COLOR_MUTED);
-	btn_seat_minus = UI_Theme_Button(card_l,24,124,80,44,"-");
-	btn_seat_plus = UI_Theme_Button(card_l,128,124,80,44,"+");
+	UI_Theme_Label(card_l,"座椅加热",14,8,UI_COLOR_MUTED);
+	lbl_seat = UI_Theme_Big(card_l,"0",104,48,UI_COLOR_TEXT);
+	UI_Theme_Label(card_l,"0-3",150,8,UI_COLOR_MUTED);
+	btn_seat_minus = UI_Theme_Button(card_l,28,116,84,44,"-");
+	btn_seat_plus = UI_Theme_Button(card_l,120,116,84,44,"+");
 
 	UI_Theme_Label(card_r,"阅读灯",12,8,UI_COLOR_MUTED);
-	btn_light = UI_Theme_Button(card_r,12,52,200,64,"关");
-	UI_Theme_Label(card_r,"LED1",12,136,UI_COLOR_MUTED);
+	btn_light = UI_Theme_Button(card_r,12,48,200,64,"关");
+	UI_Theme_Label(card_r,"LED1",12,128,UI_COLOR_MUTED);
 
-	area_seat = UI_Theme_Focus_Area(card_l,12,28,208,88);
+	//焦点区只包住大数字，上下都不压标题和按钮
+	area_seat = UI_Theme_Focus_Area(card_l,12,44,208,52);
 	lv_obj_add_event_cb(area_seat,seat_area_event,LV_EVENT_SHORT_CLICKED,0);
 	lv_obj_add_event_cb(area_seat,seat_area_event,LV_EVENT_LONG_PRESSED,0);
 	lv_obj_add_event_cb(btn_seat_minus,seat_minus_event,LV_EVENT_CLICKED,0);
