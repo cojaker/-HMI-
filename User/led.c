@@ -1,23 +1,23 @@
 #include "led.h"
 #include "pwm.h"
 
-//Èý¿Å LED ¶¼ÊÇµÍµçÆ½µãÁÁ£ºLED1=PD11£¨PWM£©£¬LED2=PF7£¬LED3=PD4
+//ä¸‰é¢— LED éƒ½æ˜¯ä½Žç”µå¹³ç‚¹äº®ï¼šLED1=PD11ï¼ˆPWMï¼‰ï¼ŒLED2=PF7ï¼ŒLED3=PD4
 void LED_Config(void){
 	rcu_periph_clock_enable(RCU_GPIOD);
 	rcu_periph_clock_enable(RCU_GPIOF);
 
-	//LED1 Óë LED3 ÔÚ GPIOD
+	//LED1 ä¸Ž LED3 åœ¨ GPIOD
 	gpio_mode_set(GPIOD,GPIO_MODE_OUTPUT,GPIO_PUPD_NONE,GPIO_PIN_11 | GPIO_PIN_4);
 	gpio_output_options_set(GPIOD,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_11 | GPIO_PIN_4);
-	gpio_bit_set(GPIOD,GPIO_PIN_11 | GPIO_PIN_4);//Ä¬ÈÏÊä³ö¸ß£¬µÆÃð
+	gpio_bit_set(GPIOD,GPIO_PIN_11 | GPIO_PIN_4);//é»˜è®¤è¾“å‡ºé«˜ï¼Œç¯ç­
 
-	//LED2 ÔÚ GPIOF
+	//LED2 åœ¨ GPIOF
 	gpio_mode_set(GPIOF,GPIO_MODE_OUTPUT,GPIO_PUPD_NONE,GPIO_PIN_7);
 	gpio_output_options_set(GPIOF,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_7);
 	gpio_bit_set(GPIOF,GPIO_PIN_7);
 }
 
-//on=1 µãÁÁ£¬on=0 Ï¨Ãð£»LED1 ×ß PWM Õ¼¿Õ±È£¬ÆäÓàÖ±½ÓÀ­Òý½Å
+//on=1 ç‚¹äº®ï¼Œon=0 ç†„ç­ï¼›LED1 èµ° PWM å ç©ºæ¯”ï¼Œå…¶ä½™ç›´æŽ¥æ‹‰å¼•è„š
 void LED_Set(uint8_t id,uint8_t on){
 	switch(id){
 		case LED_ID_1:

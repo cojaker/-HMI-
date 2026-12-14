@@ -3,7 +3,7 @@
 
 #include "can_bus.h"
 
-//±¨ÎÄ ID Óë DLC£¨PDF ±í 3-4£¬×Ö½Ú±àºÅ´Ó 0 ¿ªÊ¼£©
+//æŠ¥æ–‡ ID ä¸ DLCï¼ˆPDF è¡¨ 3-4ï¼Œå­—èŠ‚ç¼–å·ä» 0 å¼€å§‹ï¼‰
 #define CAN_ID_AC_CONTROL		0x201U
 #define CAN_ID_DRIVE_CMD		0x202U
 #define CAN_ID_BODY_STATUS		0x301U
@@ -13,7 +13,7 @@
 #define CAN_DLC_BODY_STATUS		5U
 #define CAN_DLC_DRIVE_STATUS	4U
 
-//±êÖ¾×Ö½ÚÎ»Óò£¨0x201 µÄ [2]¡¢0x301 µÄ [3]£©
+//æ ‡å¿—å­—èŠ‚ä½åŸŸï¼ˆ0x201 çš„ [2]ã€0x301 çš„ [3]ï¼‰
 #define CAN_FLAG_BLOW_MASK		0x03U
 #define CAN_FLAG_COOLING		0x04U
 #define CAN_FLAG_RECIRCULATE	0x08U
@@ -22,7 +22,7 @@
 #define CAN_FLAG_READING_LIGHT	0x40U
 #define CAN_FLAG_RESERVED		0x80U
 
-//ÎÂ¶È±àÂë£ºÄ¿±êÎÂ¶ÈÖ±½Ó ¡Á2£»ÊµÎÂ ¡Á2 ºó¼Ó 80 Æ«ÒÆ
+//æ¸©åº¦ç¼–ç ï¼šç›®æ ‡æ¸©åº¦ç›´æ¥ Ã—2ï¼›å®æ¸© Ã—2 ååŠ  80 åç§»
 #define CAN_TEMP_TARGET_MIN		32U
 #define CAN_TEMP_TARGET_MAX		60U
 #define CAN_TEMP_REAL_OFFSET	80
@@ -33,21 +33,21 @@
 #define CAN_SEAT_MAX			3U
 #define CAN_DRIVE_CMD_MAX		5U
 
-//±àÂë´íÎóÂë£º0 ³É¹¦
+//ç¼–ç é”™è¯¯ç ï¼š0 æˆåŠŸ
 #define CAN_PROTO_OK			0U
 #define CAN_PROTO_ERR_PARAM		1U
 #define CAN_PROTO_ERR_FRAME		2U
 
-//±êÖ¾×Ö½Ú²ğ¿ªºóµÄÓïÒå
+//æ ‡å¿—å­—èŠ‚æ‹†å¼€åçš„è¯­ä¹‰
 typedef struct{
-	uint8_t blow_mode;		//0 ´µÃæ / 1 ´µ½Å / 2 ³ıËª
+	uint8_t blow_mode;		//0 å¹é¢ / 1 å¹è„š / 2 é™¤éœœ
 	uint8_t cooling;		//0/1
 	uint8_t recirculate;	//0/1
 	uint8_t seat_heat;		//0~3
 	uint8_t reading_light;	//0/1
 }can_air_flags_struct;
 
-//0x201 ¿Õµ÷¿ØÖÆÖ¡
+//0x201 ç©ºè°ƒæ§åˆ¶å¸§
 typedef struct{
 	uint8_t target_temp_x2;
 	uint8_t fan_speed;
@@ -55,12 +55,12 @@ typedef struct{
 	uint8_t seq;
 }can_ac_control_struct;
 
-//0x202 ¼İÊ»ÃüÁîÖ¡
+//0x202 é©¾é©¶å‘½ä»¤å¸§
 typedef struct{
 	uint8_t cmd;//0~5
 }can_drive_cmd_struct;
 
-//0x301 ³µÉí×´Ì¬Ö¡
+//0x301 è½¦èº«çŠ¶æ€å¸§
 typedef struct{
 	uint8_t real_temp_raw;
 	uint8_t target_temp_raw;
@@ -69,7 +69,7 @@ typedef struct{
 	uint8_t fault;
 }can_body_status_struct;
 
-//0x302 ĞĞÊ»×´Ì¬Ö¡
+//0x302 è¡Œé©¶çŠ¶æ€å¸§
 typedef struct{
 	uint16_t speed_x100;
 	uint16_t rpm;

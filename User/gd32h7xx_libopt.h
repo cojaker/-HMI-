@@ -86,7 +86,7 @@ OF SUCH DAMAGE.
 #include "gd32h7xx_vref.h"
 #include "gd32h7xx_wwdgt.h"
 
-//ÐÂ¼Ó
+//æ–°åŠ 
 #include "mpu_armv7.h"
 
 #endif /* GD32H7XX_LIBOPT_H */

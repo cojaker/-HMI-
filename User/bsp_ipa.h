@@ -3,7 +3,7 @@
 
 #include "gd32h7xx.h"
 
-//°Ñ RGB565 Ô´»º³åÕûÆÁ°áÔËµ½ TLI Í¼²ã0 ÏÔ´æ£¬ÅäÖÃÍê»¹Ğèµ÷ÓÃ ipa_transfer_enable() Æô¶¯
+//æŠŠ RGB565 æºç¼“å†²æ•´å±æ¬è¿åˆ° TLI å›¾å±‚0 æ˜¾å­˜ï¼Œé…ç½®å®Œè¿˜éœ€è°ƒç”¨ ipa_transfer_enable() å¯åŠ¨
 void ipa_config(uint32_t src_addr);
 
 #endif

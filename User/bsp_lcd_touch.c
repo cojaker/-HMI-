@@ -3,26 +3,26 @@
 #include "usart.h"
 #include "systick.h"
 
-//GT1158 ´¥Ãş£ºRST=PB1£¬INT=PH6£¬SCL=PH7£¬SDA=PH8£¨Ó²¼ş I2C2£¬AF4£©
+//GT1158 è§¦æ‘¸ï¼šRST=PB1ï¼ŒINT=PH6ï¼ŒSCL=PH7ï¼ŒSDA=PH8ï¼ˆç¡¬ä»¶ I2C2ï¼ŒAF4ï¼‰
 #define TOUCH_RST_PORT	GPIOB
 #define TOUCH_RST_PIN	GPIO_PIN_1
 #define TOUCH_INT_PORT	GPIOH
 #define TOUCH_INT_PIN	GPIO_PIN_6
 
-//»ã¶¥ GT9xx ÏµÁĞ¼Ä´æÆ÷
-#define GT_REG_ID		0x8140	//²úÆ· ID£¬4 ×Ö½Ú
-#define GT_REG_STATUS	0x814E	//bit7 Êı¾İ¾ÍĞ÷£¬bit3~0 ´¥µãÊı
-#define GT_REG_POINT	0x8150	//µÚÒ»¸ö´¥µãÊı¾İ£¬8 ×Ö½Ú
+//æ±‡é¡¶ GT9xx ç³»åˆ—å¯„å­˜å™¨
+#define GT_REG_ID		0x8140	//äº§å“ IDï¼Œ4 å­—èŠ‚
+#define GT_REG_STATUS	0x814E	//bit7 æ•°æ®å°±ç»ªï¼Œbit3~0 è§¦ç‚¹æ•°
+#define GT_REG_POINT	0x8150	//ç¬¬ä¸€ä¸ªè§¦ç‚¹æ•°æ®ï¼Œ8 å­—èŠ‚
 
-#define TOUCH_HOLD_TIMEOUT_MS	3000	//ÎŞĞÂÊı¾İÊ±×î¶à±£³Ö°´ÏÂ 3s£¬·ÀÖ¹Ì§ÊÖÊÂ¼ş¶ªÊ§ºóÒ»Ö±°´×¡
+#define TOUCH_HOLD_TIMEOUT_MS	3000	//æ— æ–°æ•°æ®æ—¶æœ€å¤šä¿æŒæŒ‰ä¸‹ 3sï¼Œé˜²æ­¢æŠ¬æ‰‹äº‹ä»¶ä¸¢å¤±åä¸€ç›´æŒ‰ä½
 
-static uint8_t touch_addr = 0;		//Ì½²â³É¹¦ºó¼ÇÂ¼Êµ¼ÊµØÖ·
-static uint8_t touch_down = 0;		//µ±Ç°ÊÇ·ñ´¦ÓÚ°´ÏÂ×´Ì¬
-static uint32_t touch_down_ms = 0;	//×î½üÒ»´Î°´ÏÂÓĞĞ§µÄÊ±¿Ì
-static uint16_t touch_last_x = 0;	//×î½üÒ»´ÎÓĞĞ§×ø±ê
+static uint8_t touch_addr = 0;		//æ¢æµ‹æˆåŠŸåè®°å½•å®é™…åœ°å€
+static uint8_t touch_down = 0;		//å½“å‰æ˜¯å¦å¤„äºæŒ‰ä¸‹çŠ¶æ€
+static uint32_t touch_down_ms = 0;	//æœ€è¿‘ä¸€æ¬¡æŒ‰ä¸‹æœ‰æ•ˆçš„æ—¶åˆ»
+static uint16_t touch_last_x = 0;	//æœ€è¿‘ä¸€æ¬¡æœ‰æ•ˆåæ ‡
 static uint16_t touch_last_y = 0;
 
-//´ÖÂÔÈí¼şÑÓÊ±£¬¸´Î»Ê±ĞòÖ»ÒªÇó×îĞ¡Öµ
+//ç²—ç•¥è½¯ä»¶å»¶æ—¶ï¼Œå¤ä½æ—¶åºåªè¦æ±‚æœ€å°å€¼
 static void TOUCH_Delay(volatile uint32_t count){
 	while(count--){
 		__NOP();
@@ -33,17 +33,17 @@ static void TOUCH_Gpio_Init(void){
 	rcu_periph_clock_enable(RCU_GPIOB);
 	rcu_periph_clock_enable(RCU_GPIOH);
 
-	//RST ÍÆÍìÊä³ö£¬Ä¬ÈÏÀ­µÍ
+	//RST æ¨æŒ½è¾“å‡ºï¼Œé»˜è®¤æ‹‰ä½
 	gpio_mode_set(TOUCH_RST_PORT,GPIO_MODE_OUTPUT,GPIO_PUPD_NONE,TOUCH_RST_PIN);
 	gpio_output_options_set(TOUCH_RST_PORT,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,TOUCH_RST_PIN);
 	gpio_bit_reset(TOUCH_RST_PORT,TOUCH_RST_PIN);
 
-	//INT ¸´Î»ÆÚ¼ä×öÊä³ö£¬ÓÃÀ´Ñ¡Ôñ I2C µØÖ·
+	//INT å¤ä½æœŸé—´åšè¾“å‡ºï¼Œç”¨æ¥é€‰æ‹© I2C åœ°å€
 	gpio_mode_set(TOUCH_INT_PORT,GPIO_MODE_OUTPUT,GPIO_PUPD_NONE,TOUCH_INT_PIN);
 	gpio_output_options_set(TOUCH_INT_PORT,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,TOUCH_INT_PIN);
 }
 
-//ÍêÕû¸´Î»Ê±Ğò£ºINT µçÆ½ÔÚ RST ÉÏÉıÑØ±»Ğ¾Æ¬²ÉÑù£¬¾ö¶¨ I2C µØÖ·
+//å®Œæ•´å¤ä½æ—¶åºï¼šINT ç”µå¹³åœ¨ RST ä¸Šå‡æ²¿è¢«èŠ¯ç‰‡é‡‡æ ·ï¼Œå†³å®š I2C åœ°å€
 static void TOUCH_Reset(uint8_t int_level){
 	gpio_mode_set(TOUCH_INT_PORT,GPIO_MODE_OUTPUT,GPIO_PUPD_NONE,TOUCH_INT_PIN);
 	if(int_level){
@@ -53,16 +53,16 @@ static void TOUCH_Reset(uint8_t int_level){
 	}
 
 	gpio_bit_reset(TOUCH_RST_PORT,TOUCH_RST_PIN);
-	TOUCH_Delay(1200000);//Ô¼ 10ms
+	TOUCH_Delay(1200000);//çº¦ 10ms
 	gpio_bit_set(TOUCH_RST_PORT,TOUCH_RST_PIN);
 	TOUCH_Delay(1200000);
 
-	//¸´Î»Íê³Éºó INT ¸ÄÎªÊäÈë£¬ÊÍ·Å¸øĞ¾Æ¬Çı¶¯
+	//å¤ä½å®Œæˆå INT æ”¹ä¸ºè¾“å…¥ï¼Œé‡Šæ”¾ç»™èŠ¯ç‰‡é©±åŠ¨
 	gpio_mode_set(TOUCH_INT_PORT,GPIO_MODE_INPUT,GPIO_PUPD_PULLUP,TOUCH_INT_PIN);
-	TOUCH_Delay(6000000);//Ô¼ 50ms£¬µÈĞ¾Æ¬Æô¶¯Íê³É
+	TOUCH_Delay(6000000);//çº¦ 50msï¼Œç­‰èŠ¯ç‰‡å¯åŠ¨å®Œæˆ
 }
 
-//¶Á 4 ×Ö½Ú²úÆ· ID ÅĞ¶Ï¸ÃµØÖ·ÊÇ·ñÓĞĞ¾Æ¬Ó¦´ğ
+//è¯» 4 å­—èŠ‚äº§å“ ID åˆ¤æ–­è¯¥åœ°å€æ˜¯å¦æœ‰èŠ¯ç‰‡åº”ç­”
 static uint8_t TOUCH_Probe(uint8_t addr){
 	uint8_t id[4] = {0};
 
@@ -82,19 +82,19 @@ static uint8_t TOUCH_Probe(uint8_t addr){
 	return 0;
 }
 
-//´¥ÃşĞ¾Æ¬³õÊ¼»¯£ºÁ½ÖÖ¸´Î»µçÆ½¸÷ÊÔÒ»´Î£¬·µ»Ø 0 ±íÊ¾³É¹¦
+//è§¦æ‘¸èŠ¯ç‰‡åˆå§‹åŒ–ï¼šä¸¤ç§å¤ä½ç”µå¹³å„è¯•ä¸€æ¬¡ï¼Œè¿”å› 0 è¡¨ç¤ºæˆåŠŸ
 uint8_t TOUCH_Config(void){
 	TOUCH_Gpio_Init();
 	I2C_Touch_Init();
 
-	//INT µÍµçÆ½¸´Î» ¡ú ÆÚÍûµØÖ· 0x5D
+	//INT ä½ç”µå¹³å¤ä½ â†’ æœŸæœ›åœ°å€ 0x5D
 	TOUCH_Reset(0);
 	if(TOUCH_Probe(TOUCH_I2C_ADDR_5D) == 0){
 		touch_addr = TOUCH_I2C_ADDR_5D;
 		return 0;
 	}
 
-	//INT ¸ßµçÆ½¸´Î» ¡ú ÆÚÍûµØÖ· 0x14
+	//INT é«˜ç”µå¹³å¤ä½ â†’ æœŸæœ›åœ°å€ 0x14
 	TOUCH_Reset(1);
 	if(TOUCH_Probe(TOUCH_I2C_ADDR_14) == 0){
 		touch_addr = TOUCH_I2C_ADDR_14;
@@ -105,7 +105,7 @@ uint8_t TOUCH_Config(void){
 	return 1;
 }
 
-//¶ÁÒ»¸ö´¥µã£º°´ÏÂ×´Ì¬±£³Öµ½Ğ¾Æ¬¸ø³öÌ§ÊÖÊÂ¼ş£¬±ÜÃâÁ½´ÎÂÖÑ¯Ö®¼ä¶ªÊ§µã»÷
+//è¯»ä¸€ä¸ªè§¦ç‚¹ï¼šæŒ‰ä¸‹çŠ¶æ€ä¿æŒåˆ°èŠ¯ç‰‡ç»™å‡ºæŠ¬æ‰‹äº‹ä»¶ï¼Œé¿å…ä¸¤æ¬¡è½®è¯¢ä¹‹é—´ä¸¢å¤±ç‚¹å‡»
 uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y){
 	uint8_t status = 0;
 	uint8_t buf[8] = {0};
@@ -118,10 +118,10 @@ uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y){
 	}
 
 	if(I2C_Touch_Read_Reg(touch_addr,GT_REG_STATUS,&status,1)){
-		return touch_down;//¶ÁÊ§°ÜÊ±±£³ÖÔ­×´Ì¬£¬µÈ×ÜÏß»Ö¸´
+		return touch_down;//è¯»å¤±è´¥æ—¶ä¿æŒåŸçŠ¶æ€ï¼Œç­‰æ€»çº¿æ¢å¤
 	}
 
-	//Ã»ÓĞĞÂÊı¾İ£º±£³ÖÉÏÒ»´ÎµÄ°´ÏÂ×´Ì¬£¬³¬Ê±²ÅÇ¿ÖÆËÉ¿ª
+	//æ²¡æœ‰æ–°æ•°æ®ï¼šä¿æŒä¸Šä¸€æ¬¡çš„æŒ‰ä¸‹çŠ¶æ€ï¼Œè¶…æ—¶æ‰å¼ºåˆ¶æ¾å¼€
 	if((status & 0x80) == 0){
 		if(touch_down){
 			if((SYSTICK_Get_Ms() - touch_down_ms) > TOUCH_HOLD_TIMEOUT_MS){
@@ -135,26 +135,26 @@ uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y){
 		return 0;
 	}
 
-	//ÓĞĞÂÊı¾İÇÒ´¥µãÊıÎª 0£ºÌ§ÊÖ
+	//æœ‰æ–°æ•°æ®ä¸”è§¦ç‚¹æ•°ä¸º 0ï¼šæŠ¬æ‰‹
 	if((status & 0x0FU) == 0){
 		I2C_Touch_Write_Reg(touch_addr,GT_REG_STATUS,&clear,1);
 		touch_down = 0;
 		return 0;
 	}
 
-	//GT1158 ´¥µã¸ñÊ½£º[0..1]=X µÍ/¸ß  [2..3]=Y µÍ/¸ß  [4..5]=Ãæ»ı
+	//GT1158 è§¦ç‚¹æ ¼å¼ï¼š[0..1]=X ä½/é«˜  [2..3]=Y ä½/é«˜  [4..5]=é¢ç§¯
 	if(I2C_Touch_Read_Reg(touch_addr,GT_REG_POINT,buf,8)){
 		I2C_Touch_Write_Reg(touch_addr,GT_REG_STATUS,&clear,1);
 		return touch_down;
 	}
-	//¶ÁÍê±ØĞëĞ´ 0 Çå×´Ì¬£¬·ñÔò²»»áÔÙ²úÉúĞÂÊı¾İ
+	//è¯»å®Œå¿…é¡»å†™ 0 æ¸…çŠ¶æ€ï¼Œå¦åˆ™ä¸ä¼šå†äº§ç”Ÿæ–°æ•°æ®
 	I2C_Touch_Write_Reg(touch_addr,GT_REG_STATUS,&clear,1);
 
-	//12 Î»·Ö±æÂÊºÏ²¢£ºµÍ×Ö½ÚÔÚÇ°£¬¸ß 4 Î»ÓĞĞ§
+	//12 ä½åˆ†è¾¨ç‡åˆå¹¶ï¼šä½å­—èŠ‚åœ¨å‰ï¼Œé«˜ 4 ä½æœ‰æ•ˆ
 	rx = (uint16_t)((buf[0] | ((uint16_t)buf[1] << 8)) & 0x0FFFU);
 	ry = (uint16_t)((buf[2] | ((uint16_t)buf[3] << 8)) & 0x0FFFU);
 
-	//×ø±ê·¶Î§ÓëÆÁÄ»Ò»ÖÂ£¬Ô½½ç×ö²Ã¼ô
+	//åæ ‡èŒƒå›´ä¸å±å¹•ä¸€è‡´ï¼Œè¶Šç•Œåšè£å‰ª
 	if(rx >= 480){
 		rx = 479;
 	}
@@ -172,12 +172,12 @@ uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y){
 	return 1;
 }
 
-//LVGL ÒÆÖ²²ã½Ó¿Ú£ºlv_port_indev_template.c µ÷ÓÃÕâÁ½¸öº¯Êı
+//LVGL ç§»æ¤å±‚æ¥å£ï¼šlv_port_indev_template.c è°ƒç”¨è¿™ä¸¤ä¸ªå‡½æ•°
 void LCD_Touch_Config(void){
 	TOUCH_Config();
 }
 
-//¶Á´¥Ãş×ø±ê£¬·µ»Ø 1 ±íÊ¾°´ÏÂ£¬×ø±êµ¥Î»ÎªÏñËØ
+//è¯»è§¦æ‘¸åæ ‡ï¼Œè¿”å› 1 è¡¨ç¤ºæŒ‰ä¸‹ï¼Œåæ ‡å•ä½ä¸ºåƒç´ 
 uint8_t GTP_Execu(int32_t *x,int32_t *y){
 	uint16_t tx;
 	uint16_t ty;

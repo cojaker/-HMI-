@@ -3,24 +3,24 @@
 
 #include "gd32h7xx.h"
 
-/* ��ȡ�ں�ʱ��Ƶ�� */
+/* 获取内核时钟频率 */
 #define GET_CPU_CLKFREQ()       rcu_clock_freq_get(CK_SYS)
 #define SYSCLOCKFREQ            (600000000)
-/* Ϊ����ʹ�ã�����ʱ�����ڲ�����CPU_TS_TmrInit������ʼ��ʱ����Ĵ�����
-   ����ÿ�ε��ú��������ʼ��һ�顣
-   �ѱ���ֵ����Ϊ0��Ȼ����main����������ʱ����CPU_TS_TmrInit�ɱ���ÿ�ζ���ʼ�� */  
+/* 为方便使用，在延时函数内部调用CPU_TS_TmrInit函数初始化时间戳寄存器，
+   这样每次调用函数都会初始化一遍。
+   把本宏值设置为0，然后在main函数刚运行时调用CPU_TS_TmrInit可避免每次都初始化 */  
 
 #define CPU_TS_INIT_IN_DELAY_FUNCTION   1  
 
 
 /*******************************************************************************
- * ��������
+ * 函数声明
  ******************************************************************************/
 uint32_t CPU_TS_TmrRd(void);
 void HAL_InitTick(uint32_t TickPriority);
 uint32_t HAL_GetTick(void);
-//ʹ�����º���ǰ�����ȵ���CPU_TS_TmrInit����ʹ�ܼ���������ʹ�ܺ�CPU_TS_INIT_IN_DELAY_FUNCTION
-//�����ʱֵΪ8��
+//使用以下函数前必须先调用CPU_TS_TmrInit函数使能计数器，或使能宏CPU_TS_INIT_IN_DELAY_FUNCTION
+//最大延时值为8秒
 void CPU_TS_Tmr_Delay_US(uint32_t us);
 #define DWT_DELAY_MS(MS)     CPU_TS_Tmr_Delay_US(MS*1000)
 #define DWT_DELAY_S(S)       DWT_DELAY_MS(S*1000)

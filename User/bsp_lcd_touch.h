@@ -9,7 +9,7 @@
 uint8_t TOUCH_Config(void);
 uint8_t TOUCH_Scan(uint16_t *x,uint16_t *y);
 
-//LVGL 移植层（lv_port_indev_template.c）使用的接口
+//LVGL 绉绘灞傦紙lv_port_indev_template.c锛変娇鐢ㄧ殑鎺ュ彛
 void LCD_Touch_Config(void);
 uint8_t GTP_Execu(int32_t *x,int32_t *y);
 

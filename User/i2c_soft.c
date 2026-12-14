@@ -1,13 +1,13 @@
 #include "i2c_soft.h"
 
-//´¥ÃşÆÁ I2C£ºSCL=PH7£¬SDA=PH8£¬¿ªÂ©Êä³ö + Íâ²¿ 10K ÉÏÀ­
+//è§¦æ‘¸å± I2Cï¼šSCL=PH7ï¼ŒSDA=PH8ï¼Œå¼€æ¼è¾“å‡º + å¤–éƒ¨ 10K ä¸Šæ‹‰
 #define I2C_PORT	GPIOH
 #define I2C_SCL_PIN	GPIO_PIN_7
 #define I2C_SDA_PIN	GPIO_PIN_8
 
 static void I2C_Delay(void){
 	__IO uint32_t i;
-	for(i = 0; i < 400; i++){//Ô¼ 50kHz£¬¼æ¹Ë³¤ÅÅÏßµÄÉÏÉıÑØ
+	for(i = 0; i < 400; i++){//çº¦ 50kHzï¼Œå…¼é¡¾é•¿æ’çº¿çš„ä¸Šå‡æ²¿
 	}
 }
 
@@ -16,7 +16,7 @@ static void SCL_L(void){ gpio_bit_reset(I2C_PORT,I2C_SCL_PIN); }
 static void SDA_H(void){ gpio_bit_set(I2C_PORT,I2C_SDA_PIN); }
 static void SDA_L(void){ gpio_bit_reset(I2C_PORT,I2C_SDA_PIN); }
 
-//¶Á SDA£ºÏÈÇĞ³ÉÊäÈë£¬¶ÁÍêÔÙÇĞ»Ø¿ªÂ©Êä³ö
+//è¯» SDAï¼šå…ˆåˆ‡æˆè¾“å…¥ï¼Œè¯»å®Œå†åˆ‡å›å¼€æ¼è¾“å‡º
 static uint8_t SDA_Read(void){
 	uint8_t level;
 
@@ -29,7 +29,7 @@ static uint8_t SDA_Read(void){
 	return level;
 }
 
-//ÆğÊ¼ĞÅºÅ£ºSCL ¸ßµçÆ½ÆÚ¼ä SDA ÓÉ¸ß±äµÍ
+//èµ·å§‹ä¿¡å·ï¼šSCL é«˜ç”µå¹³æœŸé—´ SDA ç”±é«˜å˜ä½
 static void I2C_Start(void){
 	SDA_H();
 	SCL_H();
@@ -40,7 +40,7 @@ static void I2C_Start(void){
 	I2C_Delay();
 }
 
-//Í£Ö¹ĞÅºÅ£ºSCL ¸ßµçÆ½ÆÚ¼ä SDA ÓÉµÍ±ä¸ß
+//åœæ­¢ä¿¡å·ï¼šSCL é«˜ç”µå¹³æœŸé—´ SDA ç”±ä½å˜é«˜
 static void I2C_Stop(void){
 	SDA_L();
 	SCL_H();
@@ -49,7 +49,7 @@ static void I2C_Stop(void){
 	I2C_Delay();
 }
 
-//Ğ´Ò»¸ö×Ö½Ú£¬·µ»Ø´Ó»úÓ¦´ğ£º0 Ó¦´ğ£¬1 ÎŞÓ¦´ğ
+//å†™ä¸€ä¸ªå­—èŠ‚ï¼Œè¿”å›ä»æœºåº”ç­”ï¼š0 åº”ç­”ï¼Œ1 æ— åº”ç­”
 static uint8_t I2C_Write_Byte(uint8_t data){
 	uint8_t i;
 	uint8_t ack;
@@ -76,7 +76,7 @@ static uint8_t I2C_Write_Byte(uint8_t data){
 	return ack;
 }
 
-//¶ÁÒ»¸ö×Ö½Ú£¬ack=0 ·¢ËÍÓ¦´ğ£¬ack=1 ·¢ËÍ·ÇÓ¦´ğ
+//è¯»ä¸€ä¸ªå­—èŠ‚ï¼Œack=0 å‘é€åº”ç­”ï¼Œack=1 å‘é€éåº”ç­”
 static uint8_t I2C_Read_Byte(uint8_t ack){
 	uint8_t i;
 	uint8_t data = 0;
@@ -118,7 +118,7 @@ void I2C_Soft_Init(void){
 	SDA_H();
 }
 
-//Ğ´¼Ä´æÆ÷£ºÏÈ·¢Éè±¸µØÖ·+¼Ä´æÆ÷µØÖ·£¬ÔÙÁ¬ĞøĞ´Êı¾İ
+//å†™å¯„å­˜å™¨ï¼šå…ˆå‘è®¾å¤‡åœ°å€+å¯„å­˜å™¨åœ°å€ï¼Œå†è¿ç»­å†™æ•°æ®
 uint8_t I2C_Soft_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_t len){
 	uint16_t i;
 
@@ -133,7 +133,7 @@ uint8_t I2C_Soft_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_t
 	return 0;
 }
 
-//¶Á¼Ä´æÆ÷£ºĞ´µØÖ·ºóÖØĞÂÆğÊ¼£¬¶Á len ¸ö×Ö½Ú
+//è¯»å¯„å­˜å™¨ï¼šå†™åœ°å€åé‡æ–°èµ·å§‹ï¼Œè¯» len ä¸ªå­—èŠ‚
 uint8_t I2C_Soft_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len){
 	uint16_t i;
 

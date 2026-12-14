@@ -3,7 +3,7 @@
 
 #include "gd32h7xx.h"
 
-#define LED_ID_1	1	//PD11£¬ºì£¬TIMER40_CH1 PWM µ÷¹â
+#define LED_ID_1	1	//PD11ï¼Œçº¢ï¼ŒTIMER40_CH1 PWM è°ƒå…‰
 #define LED_ID_2	2	//PF7
 #define LED_ID_3	3	//PD4
 

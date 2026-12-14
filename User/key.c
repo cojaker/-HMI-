@@ -1,18 +1,18 @@
 #include "key.h"
 #include "systick.h"
 
-//SW3=PA0£¬SW4=PD7£¬ÉÏÀ­ÊäÈë£¬°´ÏÂÎªµÍ£»30ms È¥¶¶£¨3 ´Î 10ms ²ÉÑùÒ»ÖÂ£©£¬1s ³¤°´
+//SW3=PA0ï¼ŒSW4=PD7ï¼Œä¸Šæ‹‰è¾“å…¥ï¼ŒæŒ‰ä¸‹ä¸ºä½Žï¼›30ms åŽ»æŠ–ï¼ˆ3 æ¬¡ 10ms é‡‡æ ·ä¸€è‡´ï¼‰ï¼Œ1s é•¿æŒ‰
 #define KEY_DEBOUNCE_CNT	3
 #define KEY_LONG_MS			1000
 
 #define KEY_EVENT_QUEUE_SIZE	8
 
 typedef struct{
-	uint8_t last_raw;	//ÉÏÒ»´ÎÔ­Ê¼µçÆ½
-	uint8_t stable_cnt;	//Á¬ÐøÒ»ÖÂ´ÎÊý
-	uint8_t pressed;	//È¥¶¶ºóµÄ°´ÏÂ×´Ì¬
-	uint8_t long_sent;	//±¾´Î°´ÏÂÊÇ·ñÒÑ·¢¹ý³¤°´ÊÂ¼þ
-	uint32_t press_ms;	//°´ÏÂÊ±¿Ì
+	uint8_t last_raw;	//ä¸Šä¸€æ¬¡åŽŸå§‹ç”µå¹³
+	uint8_t stable_cnt;	//è¿žç»­ä¸€è‡´æ¬¡æ•°
+	uint8_t pressed;	//åŽ»æŠ–åŽçš„æŒ‰ä¸‹çŠ¶æ€
+	uint8_t long_sent;	//æœ¬æ¬¡æŒ‰ä¸‹æ˜¯å¦å·²å‘è¿‡é•¿æŒ‰äº‹ä»¶
+	uint32_t press_ms;	//æŒ‰ä¸‹æ—¶åˆ»
 }key_state_t;
 
 typedef struct{
@@ -25,7 +25,7 @@ static key_event_t event_queue[KEY_EVENT_QUEUE_SIZE];
 static uint8_t event_head = 0;
 static uint8_t event_tail = 0;
 
-//ÊÂ¼þÈë¶Ó£¬¶ÓÁÐÂúÔò¶ªÆúÐÂÊÂ¼þ
+//äº‹ä»¶å…¥é˜Ÿï¼Œé˜Ÿåˆ—æ»¡åˆ™ä¸¢å¼ƒæ–°äº‹ä»¶
 static void KEY_Push(uint8_t id,uint8_t event){
 	uint8_t next = (uint8_t)((event_tail + 1) % KEY_EVENT_QUEUE_SIZE);
 
@@ -37,7 +37,7 @@ static void KEY_Push(uint8_t id,uint8_t event){
 	event_tail = next;
 }
 
-//È¡Ò»¸öÊÂ¼þ£¬·µ»Ø 0 ±íÊ¾¶ÓÁÐ¿Õ
+//å–ä¸€ä¸ªäº‹ä»¶ï¼Œè¿”å›ž 0 è¡¨ç¤ºé˜Ÿåˆ—ç©º
 uint8_t KEY_Event_Get(uint8_t *id,uint8_t *event){
 	if(event_head == event_tail){
 		return 0;
@@ -56,7 +56,7 @@ void KEY_Config(void){
 	gpio_mode_set(GPIOD,GPIO_MODE_INPUT,GPIO_PUPD_PULLUP,GPIO_PIN_7);
 }
 
-//¶ÁÒ»¸ö°´¼üµÄÔ­Ê¼µçÆ½£º·µ»Ø 1 ±íÊ¾°´ÏÂ
+//è¯»ä¸€ä¸ªæŒ‰é”®çš„åŽŸå§‹ç”µå¹³ï¼šè¿”å›ž 1 è¡¨ç¤ºæŒ‰ä¸‹
 static uint8_t KEY_Read_Raw(uint8_t id){
 	if(id == KEY_ID_SW3){
 		return (gpio_input_bit_get(GPIOA,GPIO_PIN_0) == RESET) ? 1 : 0;
@@ -64,7 +64,7 @@ static uint8_t KEY_Read_Raw(uint8_t id){
 	return (gpio_input_bit_get(GPIOD,GPIO_PIN_7) == RESET) ? 1 : 0;
 }
 
-//Ã¿ 10ms µ÷ÓÃÒ»´Î£ºÈ¥¶¶¡¢ÅÐ³¤¶Ì°´¡¢ÊÂ¼þÈë¶Ó
+//æ¯ 10ms è°ƒç”¨ä¸€æ¬¡ï¼šåŽ»æŠ–ã€åˆ¤é•¿çŸ­æŒ‰ã€äº‹ä»¶å…¥é˜Ÿ
 void KEY_Scan_10ms(void){
 	uint8_t i;
 	uint8_t raw;
@@ -85,7 +85,7 @@ void KEY_Scan_10ms(void){
 			continue;
 		}
 
-		//µçÆ½ÎÈ¶¨ 30ms ºóÌá½»×´Ì¬±ä»¯
+		//ç”µå¹³ç¨³å®š 30ms åŽæäº¤çŠ¶æ€å˜åŒ–
 		if((raw == 1) && (keys[i].pressed == 0)){
 			keys[i].pressed = 1;
 			keys[i].press_ms = SYSTICK_Get_Ms();
@@ -98,7 +98,7 @@ void KEY_Scan_10ms(void){
 			KEY_Push(i,KEY_EVENT_RELEASE);
 		}
 
-		//°´×¡Âú 1s Á¢¼´·¢³¤°´ÊÂ¼þ£¬Ö»·¢Ò»´Î
+		//æŒ‰ä½æ»¡ 1s ç«‹å³å‘é•¿æŒ‰äº‹ä»¶ï¼Œåªå‘ä¸€æ¬¡
 		if((keys[i].pressed == 1) && (keys[i].long_sent == 0)){
 			if((SYSTICK_Get_Ms() - keys[i].press_ms) >= KEY_LONG_MS){
 				keys[i].long_sent = 1;

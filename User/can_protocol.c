@@ -1,7 +1,7 @@
 #include "can_protocol.h"
 #include "usart.h"
 
-//±êÖ¾×Ö½Ú´ò°ü£ºbit7 ¹Ì¶¨Ğ´ 0
+//æ ‡å¿—å­—èŠ‚æ‰“åŒ…ï¼šbit7 å›ºå®šå†™ 0
 void CAN_Proto_Flags_To_Bytes(const can_air_flags_struct *flags,uint8_t *byte){
 	uint8_t value = 0;
 
@@ -24,7 +24,7 @@ void CAN_Proto_Flags_To_Bytes(const can_air_flags_struct *flags,uint8_t *byte){
 	*byte = value;
 }
 
-//±êÖ¾×Ö½Ú½â°ü£ºbit7 ±ØĞëÎª 0£¬Ô½½çÈ¡ÖµÅĞ·Ç·¨
+//æ ‡å¿—å­—èŠ‚è§£åŒ…ï¼šbit7 å¿…é¡»ä¸º 0ï¼Œè¶Šç•Œå–å€¼åˆ¤éæ³•
 uint8_t CAN_Proto_Flags_From_Bytes(uint8_t byte,can_air_flags_struct *flags){
 	uint8_t seat;
 
@@ -51,7 +51,7 @@ uint8_t CAN_Proto_Flags_From_Bytes(uint8_t byte,can_air_flags_struct *flags){
 	return CAN_PROTO_OK;
 }
 
-//ÊµÎÂÔ­Ê¼Öµ×ª ¡Á2 ÎÂ¶È£ºraw = temp¡Á2 + 80
+//å®æ¸©åŸå§‹å€¼è½¬ Ã—2 æ¸©åº¦ï¼šraw = tempÃ—2 + 80
 int16_t CAN_Proto_RealTemp_To_X2(uint8_t raw){
 	if(raw < CAN_TEMP_REAL_OFFSET){
 		return 0;
@@ -59,7 +59,7 @@ int16_t CAN_Proto_RealTemp_To_X2(uint8_t raw){
 	return (int16_t)(raw - CAN_TEMP_REAL_OFFSET);
 }
 
-//¡Á2 ÎÂ¶È×ªÊµÎÂÔ­Ê¼Öµ£¬³¬³öµ¥×Ö½Ú·¶Î§Ê±¼Ğ½ô
+//Ã—2 æ¸©åº¦è½¬å®æ¸©åŸå§‹å€¼ï¼Œè¶…å‡ºå•å­—èŠ‚èŒƒå›´æ—¶å¤¹ç´§
 uint8_t CAN_Proto_X2_To_RealTemp(int16_t temp_x2){
 	int16_t raw;
 
@@ -73,7 +73,7 @@ uint8_t CAN_Proto_X2_To_RealTemp(int16_t temp_x2){
 	return (uint8_t)raw;
 }
 
-//±àÂë 0x201£ºĞ£Ñé·¶Î§ºó²ÅĞ´×Ö½Ú
+//ç¼–ç  0x201ï¼šæ ¡éªŒèŒƒå›´åæ‰å†™å­—èŠ‚
 uint8_t CAN_Proto_Encode_ACControl(const can_ac_control_struct *ac,can_bus_frame_struct *frame){
 	uint8_t flag_byte = 0;
 	uint8_t i;
@@ -105,7 +105,7 @@ uint8_t CAN_Proto_Encode_ACControl(const can_ac_control_struct *ac,can_bus_frame
 	return CAN_PROTO_OK;
 }
 
-//±àÂë 0x202£ºÃüÁîÂë 0~5
+//ç¼–ç  0x202ï¼šå‘½ä»¤ç  0~5
 uint8_t CAN_Proto_Encode_DriveCmd(const can_drive_cmd_struct *cmd,can_bus_frame_struct *frame){
 	uint8_t i;
 
@@ -125,7 +125,7 @@ uint8_t CAN_Proto_Encode_DriveCmd(const can_drive_cmd_struct *cmd,can_bus_frame_
 	return CAN_PROTO_OK;
 }
 
-//½âÂë 0x301£ºÏÈĞ£Ñé ID/DLC£¬ÔÙ½âÎö£¬ÈÎºÎÒ»²½Ê§°Ü¶¼²»Ğ´×´Ì¬
+//è§£ç  0x301ï¼šå…ˆæ ¡éªŒ ID/DLCï¼Œå†è§£æï¼Œä»»ä½•ä¸€æ­¥å¤±è´¥éƒ½ä¸å†™çŠ¶æ€
 uint8_t CAN_Proto_Decode_BodyStatus(const can_bus_frame_struct *frame,can_body_status_struct *status){
 	can_air_flags_struct flags;
 	uint8_t ret;
@@ -153,7 +153,7 @@ uint8_t CAN_Proto_Decode_BodyStatus(const can_bus_frame_struct *frame,can_body_s
 	return CAN_PROTO_OK;
 }
 
-//½âÂë 0x302£º³µËÙÓë×ªËÙ¾ùÎªĞ¡¶Ë 16 Î»
+//è§£ç  0x302ï¼šè½¦é€Ÿä¸è½¬é€Ÿå‡ä¸ºå°ç«¯ 16 ä½
 uint8_t CAN_Proto_Decode_DriveStatus(const can_bus_frame_struct *frame,can_drive_status_struct *status){
 	if((frame == 0) || (status == 0)){
 		return CAN_PROTO_ERR_PARAM;

@@ -1,7 +1,7 @@
 #include "sdram.h"
 #include "usart.h"
 
-/* Ä£Ê½¼Ä´æÆ÷ÄÚÈİ£¨IS42S16160J Êı¾İÊÖ²á£© */
+/* æ¨¡å¼å¯„å­˜å™¨å†…å®¹ï¼ˆIS42S16160J æ•°æ®æ‰‹å†Œï¼‰ */
 #define SDRAM_MODEREG_BURST_LENGTH_1				((uint16_t)0x0000)
 #define SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL			((uint16_t)0x0000)
 #define SDRAM_MODEREG_CAS_LATENCY_3					((uint16_t)0x0030)
@@ -10,21 +10,21 @@
 
 #define SDRAM_TIMEOUT								((uint32_t)0x0000FFFF)
 
-//Èí¼şÑÓÊ±£ºcount Ã¿ 100 Ô¼ 10ms
+//è½¯ä»¶å»¶æ—¶ï¼šcount æ¯ 100 çº¦ 10ms
 static void SDRAM_Delay(uint32_t count){
 	__IO uint32_t index;
 	for(index = (100 * count); index != 0; index--){
 	}
 }
 
-//°ÑÒ»×éÒı½Å¸´ÓÃÎª EXMC£¨AF12£©
+//æŠŠä¸€ç»„å¼•è„šå¤ç”¨ä¸º EXMCï¼ˆAF12ï¼‰
 static void SDRAM_Gpio_Init(uint32_t port,uint32_t pins){
 	gpio_af_set(port,GPIO_AF_12,pins);
 	gpio_mode_set(port,GPIO_MODE_AF,GPIO_PUPD_NONE,pins);
 	gpio_output_options_set(port,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,pins);
 }
 
-//GPIO ÅäÖÃ
+//GPIO é…ç½®
 static void SDRAM_Gpio_Config(void){
 	rcu_periph_clock_enable(RCU_GPIOA);
 	rcu_periph_clock_enable(RCU_GPIOC);
@@ -40,11 +40,11 @@ static void SDRAM_Gpio_Config(void){
 	SDRAM_Gpio_Init(GPIOC,GPIO_PIN_2);//CS0
 	SDRAM_Gpio_Init(GPIOC,GPIO_PIN_3);//CKE
 
-	SDRAM_Gpio_Init(GPIOD,GPIO_PIN_14|GPIO_PIN_15);//DQ0¡¢DQ1
-	SDRAM_Gpio_Init(GPIOD,GPIO_PIN_0|GPIO_PIN_1);//DQ2¡¢DQ3
+	SDRAM_Gpio_Init(GPIOD,GPIO_PIN_14|GPIO_PIN_15);//DQ0ã€DQ1
+	SDRAM_Gpio_Init(GPIOD,GPIO_PIN_0|GPIO_PIN_1);//DQ2ã€DQ3
 	SDRAM_Gpio_Init(GPIOD,GPIO_PIN_8|GPIO_PIN_9|GPIO_PIN_10);//DQ13~DQ15
 
-	SDRAM_Gpio_Init(GPIOE,GPIO_PIN_0|GPIO_PIN_1);//DM0¡¢DM1
+	SDRAM_Gpio_Init(GPIOE,GPIO_PIN_0|GPIO_PIN_1);//DM0ã€DM1
 	SDRAM_Gpio_Init(GPIOE,GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9|GPIO_PIN_10|GPIO_PIN_11);//DQ4~DQ8
 	SDRAM_Gpio_Init(GPIOE,GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_15);//DQ10~DQ12
 
@@ -53,14 +53,14 @@ static void SDRAM_Gpio_Config(void){
 	SDRAM_Gpio_Init(GPIOF,GPIO_PIN_12|GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_15);//A6~A9
 
 	SDRAM_Gpio_Init(GPIOG,GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2);//A10~A12
-	SDRAM_Gpio_Init(GPIOG,GPIO_PIN_4|GPIO_PIN_5);//BA0¡¢BA1
+	SDRAM_Gpio_Init(GPIOG,GPIO_PIN_4|GPIO_PIN_5);//BA0ã€BA1
 	SDRAM_Gpio_Init(GPIOG,GPIO_PIN_8);//CLK
 	SDRAM_Gpio_Init(GPIOG,GPIO_PIN_15);//CAS
 
 	SDRAM_Gpio_Init(GPIOH,GPIO_PIN_5);//WE
 }
 
-//SDRAM ³õÊ¼»¯£ºÑÏ¸ñ°´ IS42S16160J µÄÉÏµçÊ±Ğò£¬ÓÉ EXMC ·¢ËÍÃüÁîÍê³É
+//SDRAM åˆå§‹åŒ–ï¼šä¸¥æ ¼æŒ‰ IS42S16160J çš„ä¸Šç”µæ—¶åºï¼Œç”± EXMC å‘é€å‘½ä»¤å®Œæˆ
 void SDRAM_Config(void){
 	exmc_sdram_parameter_struct sdram_init;
 	exmc_sdram_timing_parameter_struct timing;
@@ -71,7 +71,7 @@ void SDRAM_Config(void){
 	SDRAM_Gpio_Config();
 	exmc_sdram_struct_para_init(&sdram_init);
 
-	//1¡¢Ê±Ğò²ÎÊı£¬µ¥Î»Îª CK_EXMC Ê±ÖÓÖÜÆÚ
+	//1ã€æ—¶åºå‚æ•°ï¼Œå•ä½ä¸º CK_EXMC æ—¶é’Ÿå‘¨æœŸ
 	timing.load_mode_register_delay = 2;//LMRD
 	timing.exit_selfrefresh_delay = 12;//XSRD
 	timing.row_address_select_delay = 8;//RASD
@@ -80,7 +80,7 @@ void SDRAM_Config(void){
 	timing.row_precharge_delay = 4;//RPD
 	timing.row_to_column_delay = 4;//RCD
 
-	//2¡¢¿ØÖÆ²ÎÊı£º9 Î»ÁĞµØÖ·¡¢13 Î»ĞĞµØÖ·¡¢16 Î»Êı¾İ¡¢4 ¸öÄÚ²¿ bank¡¢CAS=3
+	//2ã€æ§åˆ¶å‚æ•°ï¼š9 ä½åˆ—åœ°å€ã€13 ä½è¡Œåœ°å€ã€16 ä½æ•°æ®ã€4 ä¸ªå†…éƒ¨ bankã€CAS=3
 	sdram_init.sdram_device = EXMC_SDRAM_DEVICE0;
 	sdram_init.column_address_width = EXMC_SDRAM_COW_ADDRESS_9;
 	sdram_init.row_address_width = EXMC_SDRAM_ROW_ADDRESS_13;
@@ -94,7 +94,7 @@ void SDRAM_Config(void){
 	sdram_init.timing = &timing;
 	exmc_sdram_init(&sdram_init);
 
-	//3¡¢Ê±ÖÓÊ¹ÄÜÃüÁî
+	//3ã€æ—¶é’Ÿä½¿èƒ½å‘½ä»¤
 	cmd.command = EXMC_SDRAM_CLOCK_ENABLE;
 	cmd.bank_select = EXMC_SDRAM_DEVICE0_SELECT;
 	cmd.auto_refresh_number = EXMC_SDRAM_AUTO_REFLESH_1_SDCLK;
@@ -105,10 +105,10 @@ void SDRAM_Config(void){
 	}
 	exmc_sdram_command_config(&cmd);
 
-	//4¡¢ÉÏµçºó±ØĞëµÈ´ı 10ms ÒÔÉÏ
+	//4ã€ä¸Šç”µåå¿…é¡»ç­‰å¾… 10ms ä»¥ä¸Š
 	SDRAM_Delay(100);
 
-	//5¡¢Ô¤³äµçËùÓĞ bank
+	//5ã€é¢„å……ç”µæ‰€æœ‰ bank
 	cmd.command = EXMC_SDRAM_PRECHARGE_ALL;
 	timeout = SDRAM_TIMEOUT;
 	while((exmc_flag_get(EXMC_SDRAM_DEVICE0,EXMC_SDRAM_FLAG_NREADY) != RESET) && (timeout > 0)){
@@ -116,7 +116,7 @@ void SDRAM_Config(void){
 	}
 	exmc_sdram_command_config(&cmd);
 
-	//6¡¢×Ô¶¯Ë¢ĞÂ 8 ´Î
+	//6ã€è‡ªåŠ¨åˆ·æ–° 8 æ¬¡
 	cmd.command = EXMC_SDRAM_AUTO_REFRESH;
 	cmd.auto_refresh_number = EXMC_SDRAM_AUTO_REFLESH_8_SDCLK;
 	timeout = SDRAM_TIMEOUT;
@@ -125,7 +125,7 @@ void SDRAM_Config(void){
 	}
 	exmc_sdram_command_config(&cmd);
 
-	//7¡¢¼ÓÔØÄ£Ê½¼Ä´æÆ÷£ºÍ»·¢³¤¶È 1¡¢Ë³Ğò¡¢CAS=3¡¢µ¥´ÎĞ´
+	//7ã€åŠ è½½æ¨¡å¼å¯„å­˜å™¨ï¼šçªå‘é•¿åº¦ 1ã€é¡ºåºã€CAS=3ã€å•æ¬¡å†™
 	mode_content = (uint32_t)SDRAM_MODEREG_BURST_LENGTH_1 |
 				   SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL |
 				   SDRAM_MODEREG_CAS_LATENCY_3 |
@@ -140,7 +140,7 @@ void SDRAM_Config(void){
 	}
 	exmc_sdram_command_config(&cmd);
 
-	//8¡¢ÉèÖÃ×Ô¶¯Ë¢ĞÂ¼ÆÊı£º64ms ÄÚË¢ĞÂ 8192 ´Î£¬SDCLK=200MHz Ê±Îª 1542
+	//8ã€è®¾ç½®è‡ªåŠ¨åˆ·æ–°è®¡æ•°ï¼š64ms å†…åˆ·æ–° 8192 æ¬¡ï¼ŒSDCLK=200MHz æ—¶ä¸º 1542
 	exmc_sdram_refresh_count_set(1542);
 	timeout = SDRAM_TIMEOUT;
 	while((exmc_flag_get(EXMC_SDRAM_DEVICE0,EXMC_SDRAM_FLAG_NREADY) != RESET) && (timeout > 0)){
@@ -148,7 +148,7 @@ void SDRAM_Config(void){
 	}
 }
 
-//´®¿Ú´òÓ¡ 32 Î»Ê®Áù½øÖÆÊı
+//ä¸²å£æ‰“å° 32 ä½åå…­è¿›åˆ¶æ•°
 static void SDRAM_Print_Hex(uint32_t value){
 	int8_t i;
 	uint8_t nibble;
@@ -164,7 +164,7 @@ static void SDRAM_Print_Hex(uint32_t value){
 	}
 }
 
-//´®¿Ú´òÓ¡Ê®½øÖÆÊı
+//ä¸²å£æ‰“å°åè¿›åˆ¶æ•°
 static void SDRAM_Print_Dec(uint32_t value){
 	uint8_t buf[10];
 	int8_t i = 0;
@@ -184,10 +184,10 @@ static void SDRAM_Print_Dec(uint32_t value){
 	}
 }
 
-//SDRAM ¶ÁĞ´×Ô¼ì£ºÏÈ°´µØÖ·Ğ´ÈëÌØÕ÷Öµ£¬ÔÙ¶Á»ØÖğ×Ö±È½Ï
+//SDRAM è¯»å†™è‡ªæ£€ï¼šå…ˆæŒ‰åœ°å€å†™å…¥ç‰¹å¾å€¼ï¼Œå†è¯»å›é€å­—æ¯”è¾ƒ
 void SDRAM_Test(void){
 	volatile uint16_t *base = (volatile uint16_t *)SDRAM_BASE_ADDR;
-	uint32_t words = SDRAM_SIZE_BYTE / 2;//°´ 16 Î»·ÃÎÊµÄ×ÖÊı
+	uint32_t words = SDRAM_SIZE_BYTE / 2;//æŒ‰ 16 ä½è®¿é—®çš„å­—æ•°
 	uint32_t i;
 	uint32_t errors = 0;
 	uint32_t first_err = 0;
@@ -201,13 +201,13 @@ void SDRAM_Test(void){
 	SDRAM_Print_Dec(SDRAM_SIZE_BYTE / 1024);
 	usart_SendString(USART0,"KB\r\n");
 
-	//µÚÒ»²½£ºĞ´Èë£¬Ã¿¸öµØÖ·Ğ´ÈëÓëµØÖ·Ïà¹ØµÄÌØÕ÷Öµ£¬±ÜÃâÈ« 0/È« 1 ÑÚ¸ÇÎÊÌâ
+	//ç¬¬ä¸€æ­¥ï¼šå†™å…¥ï¼Œæ¯ä¸ªåœ°å€å†™å…¥ä¸åœ°å€ç›¸å…³çš„ç‰¹å¾å€¼ï¼Œé¿å…å…¨ 0/å…¨ 1 æ©ç›–é—®é¢˜
 	usart_SendString(USART0,"write...\r\n");
 	for(i = 0; i < words; i++){
 		base[i] = (uint16_t)((i & 0xFFFF) ^ 0xA5A5);
 	}
 
-	//µÚ¶ş²½£º¶Á»Ø²¢Öğ×Ö±È½Ï
+	//ç¬¬äºŒæ­¥ï¼šè¯»å›å¹¶é€å­—æ¯”è¾ƒ
 	usart_SendString(USART0,"read & compare...\r\n");
 	for(i = 0; i < words; i++){
 		wr = (uint16_t)((i & 0xFFFF) ^ 0xA5A5);
@@ -229,7 +229,7 @@ void SDRAM_Test(void){
 		}
 	}
 
-	//µÚÈı²½£ºÊä³öÍ³¼Æ½á¹û
+	//ç¬¬ä¸‰æ­¥ï¼šè¾“å‡ºç»Ÿè®¡ç»“æœ
 	if(errors == 0){
 		usart_SendString(USART0,"result: PASS\r\n");
 	}else{

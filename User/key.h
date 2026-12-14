@@ -6,9 +6,9 @@
 #define KEY_ID_SW3	0	//PA0
 #define KEY_ID_SW4	1	//PD7
 
-#define KEY_EVENT_SHORT		1	//¶Ì°´£ºÌ§ÆğÊ±²»×ã 1s
-#define KEY_EVENT_LONG		2	//³¤°´£º°´×¡Âú 1s Á¢¼´²úÉú
-#define KEY_EVENT_RELEASE	3	//Ì§Æğ£ºÃ¿´ÎËÉ¿ª¶¼²úÉú
+#define KEY_EVENT_SHORT		1	//çŸ­æŒ‰ï¼šæŠ¬èµ·æ—¶ä¸è¶³ 1s
+#define KEY_EVENT_LONG		2	//é•¿æŒ‰ï¼šæŒ‰ä½æ»¡ 1s ç«‹å³äº§ç”Ÿ
+#define KEY_EVENT_RELEASE	3	//æŠ¬èµ·ï¼šæ¯æ¬¡æ¾å¼€éƒ½äº§ç”Ÿ
 
 void KEY_Config(void);
 void KEY_Scan_10ms(void);

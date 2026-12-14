@@ -1,27 +1,27 @@
 #include "systick.h"
 #include "lvgl.h"
 
-//ÖÜÆÚÈÎÎñ£ºÖĞ¶ÏÀïÖ»µ¹¼ÆÊı²¢ÖÃ±êÖ¾£¬Ö÷Ñ­»·Ïû·Ñ±êÖ¾Ö´ĞĞ
+//å‘¨æœŸä»»åŠ¡ï¼šä¸­æ–­é‡Œåªå€’è®¡æ•°å¹¶ç½®æ ‡å¿—ï¼Œä¸»å¾ªç¯æ¶ˆè´¹æ ‡å¿—æ‰§è¡Œ
 typedef struct{
-	void (*task)(void);	//ÈÎÎñº¯Êı
-	uint16_t period;	//ÈÎÎñÖÜÆÚ(ms)
-	uint16_t count;		//Ê£ÓàÊ±¼ä(ms)
-	uint8_t flag;		//µ½ÆÚ±êÖ¾
+	void (*task)(void);	//ä»»åŠ¡å‡½æ•°
+	uint16_t period;	//ä»»åŠ¡å‘¨æœŸ(ms)
+	uint16_t count;		//å‰©ä½™æ—¶é—´(ms)
+	uint8_t flag;		//åˆ°æœŸæ ‡å¿—
 }systick_task_struct;
 
-static systick_task_struct task_list[SYSTICK_TASK_MAX];	//ÖÜÆÚÈÎÎñ±í
-static uint8_t task_count = 0;				//ÒÑ×¢²áÈÎÎñÊı
-static volatile uint32_t ms_tick = 0;			//ÉÏµçÒÔÀ´µÄºÁÃëÊı
+static systick_task_struct task_list[SYSTICK_TASK_MAX];	//å‘¨æœŸä»»åŠ¡è¡¨
+static uint8_t task_count = 0;				//å·²æ³¨å†Œä»»åŠ¡æ•°
+static volatile uint32_t ms_tick = 0;			//ä¸Šç”µä»¥æ¥çš„æ¯«ç§’æ•°
 
-//SysTick Åä³É 1ms ÖĞ¶Ï£ºÂã»ú·Ç×èÈûµ÷¶ÈµÄÎ¨Ò»Ê±»ù
+//SysTick é…æˆ 1ms ä¸­æ–­ï¼šè£¸æœºéé˜»å¡è°ƒåº¦çš„å”¯ä¸€æ—¶åŸº
 void SYSTICK_Config(void){
 	if(SysTick_Config(SystemCoreClock / 1000)){
-		while(1);	//ÅäÖÃÊ§°ÜÖ±½ÓÍ£×¡£¬±ÜÃâ´ø²¡ÔËĞĞ
+		while(1);	//é…ç½®å¤±è´¥ç›´æ¥åœä½ï¼Œé¿å…å¸¦ç—…è¿è¡Œ
 	}
-	NVIC_SetPriority(SysTick_IRQn,15);	//×îµÍÓÅÏÈ¼¶£¬²»ÇÀÕ¼ÈÎºÎÒµÎñÖĞ¶Ï
+	NVIC_SetPriority(SysTick_IRQn,15);	//æœ€ä½ä¼˜å…ˆçº§ï¼Œä¸æŠ¢å ä»»ä½•ä¸šåŠ¡ä¸­æ–­
 }
 
-//×¢²áÖÜÆÚÈÎÎñ£¬period_ms ÎªÖ´ĞĞÖÜÆÚ
+//æ³¨å†Œå‘¨æœŸä»»åŠ¡ï¼Œperiod_ms ä¸ºæ‰§è¡Œå‘¨æœŸ
 void SYSTICK_Task_Add(void (*task)(void),uint16_t period_ms){
 	if((task == 0) || (period_ms == 0) || (task_count >= SYSTICK_TASK_MAX)){
 		return;
@@ -33,12 +33,12 @@ void SYSTICK_Task_Add(void (*task)(void),uint16_t period_ms){
 	task_count++;
 }
 
-//1ms ÖĞ¶Ï·şÎñ³ÌĞòµ÷ÓÃ£ºÖ»×ö¼ÆÊıÓëÖÃ±êÖ¾£¬²»×öÈÎºÎºÄÊ±²Ù×÷
+//1ms ä¸­æ–­æœåŠ¡ç¨‹åºè°ƒç”¨ï¼šåªåšè®¡æ•°ä¸ç½®æ ‡å¿—ï¼Œä¸åšä»»ä½•è€—æ—¶æ“ä½œ
 void SYSTICK_1ms_Handler(void){
 	uint8_t i;
 
 	ms_tick++;
-	lv_tick_inc(1);	//¸ø LVGL Ìá¹© 1ms Ê±»ù
+	lv_tick_inc(1);	//ç»™ LVGL æä¾› 1ms æ—¶åŸº
 
 	for(i = 0; i < task_count; i++){
 		if(task_list[i].count > 0){
@@ -51,7 +51,7 @@ void SYSTICK_1ms_Handler(void){
 	}
 }
 
-//Ö÷Ñ­»·µ÷ÓÃ£ºÖ´ĞĞËùÓĞµ½ÆÚÈÎÎñ£¬Ö´ĞĞºóÇå±êÖ¾
+//ä¸»å¾ªç¯è°ƒç”¨ï¼šæ‰§è¡Œæ‰€æœ‰åˆ°æœŸä»»åŠ¡ï¼Œæ‰§è¡Œåæ¸…æ ‡å¿—
 void SYSTICK_Task_Run(void){
 	uint8_t i;
 
@@ -63,7 +63,7 @@ void SYSTICK_Task_Run(void){
 	}
 }
 
-//·µ»ØÉÏµçÒÔÀ´µÄºÁÃëÊı£¬¹©È¥¶¶¡¢³¬Ê±¡¢½ÚÁ÷µÈÂß¼­¼ÆÊ±
+//è¿”å›ä¸Šç”µä»¥æ¥çš„æ¯«ç§’æ•°ï¼Œä¾›å»æŠ–ã€è¶…æ—¶ã€èŠ‚æµç­‰é€»è¾‘è®¡æ—¶
 uint32_t SYSTICK_Get_Ms(void){
 	return ms_tick;
 }

@@ -3,7 +3,7 @@
 
 #include "gd32h7xx.h"
 
-#define SYSTICK_TASK_MAX 8	//最大周期任务数
+#define SYSTICK_TASK_MAX 8	//鏈�澶у懆鏈熶换鍔℃暟
 
 void SYSTICK_Config(void);
 void SYSTICK_Task_Add(void (*task)(void),uint16_t period_ms);

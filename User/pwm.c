@@ -1,6 +1,6 @@
 #include "pwm.h"
 
-//»ñÈ¡ TIMER40 µÄÊäÈëÊ±ÖÓ£ºAPB2 ·ÖÆµÎª 1 »ò 2 Ê±µÈÓÚ AHB£¬·ñÔòÎª APB2 µÄ 2 ±¶
+//è·å– TIMER40 çš„è¾“å…¥æ—¶é’Ÿï¼šAPB2 åˆ†é¢‘ä¸º 1 æˆ– 2 æ—¶ç­‰äº AHBï¼Œå¦åˆ™ä¸º APB2 çš„ 2 å€
 static uint32_t PWM_Timer_Clock_Get(void){
 	uint32_t ahb = rcu_clock_freq_get(CK_AHB);
 	uint32_t apb2 = rcu_clock_freq_get(CK_APB2);
@@ -11,9 +11,9 @@ static uint32_t PWM_Timer_Clock_Get(void){
 	return apb2 * 2;
 }
 
-//LED1(PD11) Ó²¼ş PWM£ºTIMER40_CH1 ¸´ÓÃÊä³ö£¬1kHz£¬Õ¼¿Õ±È·Ö±æÂÊ 0.1%
-//TIMER40 ÊôÓÚ´ø»¥²¹Êä³öµÄ¶¨Ê±Æ÷£¬Í¨µÀ²¨ĞÎÊÜÖ÷Êä³ö POEN ¿ØÖÆ£¬
-//Ö»ÅäÖÃÍ¨µÀ¶ø²»Ê¹ÄÜ POEN£¬Òı½ÅÉÏ²»»áÓĞÈÎºÎ²¨ĞÎ
+//LED1(PD11) ç¡¬ä»¶ PWMï¼šTIMER40_CH1 å¤ç”¨è¾“å‡ºï¼Œ1kHzï¼Œå ç©ºæ¯”åˆ†è¾¨ç‡ 0.1%
+//TIMER40 å±äºå¸¦äº’è¡¥è¾“å‡ºçš„å®šæ—¶å™¨ï¼Œé€šé“æ³¢å½¢å—ä¸»è¾“å‡º POEN æ§åˆ¶ï¼Œ
+//åªé…ç½®é€šé“è€Œä¸ä½¿èƒ½ POENï¼Œå¼•è„šä¸Šä¸ä¼šæœ‰ä»»ä½•æ³¢å½¢
 void PWM_Config(void){
 	timer_parameter_struct tp;
 	uint32_t timer_clock = PWM_Timer_Clock_Get();
@@ -21,7 +21,7 @@ void PWM_Config(void){
 	rcu_periph_clock_enable(RCU_GPIOD);
 	rcu_periph_clock_enable(RCU_TIMER40);
 
-	//TIMER40 Ö»×÷ PWM Ê±»ù£º¼ÆÊıÆµÂÊ 1MHz£¬ÖÜÆÚ 1000 ¡ú 1kHz
+	//TIMER40 åªä½œ PWM æ—¶åŸºï¼šè®¡æ•°é¢‘ç‡ 1MHzï¼Œå‘¨æœŸ 1000 â†’ 1kHz
 	timer_deinit(TIMER40);
 	timer_struct_para_init(&tp);
 	tp.prescaler = (uint16_t)(timer_clock / 1000000 - 1);
@@ -32,33 +32,33 @@ void PWM_Config(void){
 	tp.repetitioncounter = 0;
 	timer_init(TIMER40,&tp);
 
-	//PD11 ¸´ÓÃÎª TIMER40_CH1
+	//PD11 å¤ç”¨ä¸º TIMER40_CH1
 	gpio_af_set(GPIOD,GPIO_AF_0,GPIO_PIN_11);
 	gpio_mode_set(GPIOD,GPIO_MODE_AF,GPIO_PUPD_NONE,GPIO_PIN_11);
 	gpio_output_options_set(GPIOD,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_11);
 
-	//Í¨µÀÅäÖÃ£ºLED1 ÊÇµÍµçÆ½µãÁÁ£¬¼«ĞÔÈ¡µÍ£¬Õ¼¿Õ±È¼´ÁÁ¶È
+	//é€šé“é…ç½®ï¼šLED1 æ˜¯ä½ç”µå¹³ç‚¹äº®ï¼Œææ€§å–ä½ï¼Œå ç©ºæ¯”å³äº®åº¦
 	timer_oc_parameter_struct ocpara = {0};
-	ocpara.outputstate = TIMER_CCX_ENABLE;//Í¨µÀÊä³öÊ¹ÄÜ
-	ocpara.ocpolarity = TIMER_OC_POLARITY_LOW;//µÍµçÆ½ÓĞĞ§
-	ocpara.ocidlestate = TIMER_OC_IDLE_STATE_HIGH;//¿ÕÏĞÊ±Êä³ö¸ßµçÆ½£¬µÆÃğ
+	ocpara.outputstate = TIMER_CCX_ENABLE;//é€šé“è¾“å‡ºä½¿èƒ½
+	ocpara.ocpolarity = TIMER_OC_POLARITY_LOW;//ä½ç”µå¹³æœ‰æ•ˆ
+	ocpara.ocidlestate = TIMER_OC_IDLE_STATE_HIGH;//ç©ºé—²æ—¶è¾“å‡ºé«˜ç”µå¹³ï¼Œç¯ç­
 	timer_channel_output_config(TIMER40,TIMER_CH_1,&ocpara);
 
-	//PWM Ä£Ê½ 0£¬³õÊ¼Õ¼¿Õ±È 0%
+	//PWM æ¨¡å¼ 0ï¼Œåˆå§‹å ç©ºæ¯” 0%
 	timer_channel_output_mode_config(TIMER40,TIMER_CH_1,TIMER_OC_MODE_PWM0);
 	timer_channel_output_pulse_value_config(TIMER40,TIMER_CH_1,0);
 	timer_channel_output_shadow_config(TIMER40,TIMER_CH_1,TIMER_OC_SHADOW_ENABLE);
 
-	//Ê¹ÄÜÖ÷Êä³ö£¬·ñÔòÍ¨µÀ²¨ĞÎ²»»áËÍµ½Òı½Å
+	//ä½¿èƒ½ä¸»è¾“å‡ºï¼Œå¦åˆ™é€šé“æ³¢å½¢ä¸ä¼šé€åˆ°å¼•è„š
 	timer_primary_output_config(TIMER40,ENABLE);
 	timer_enable(TIMER40);
 }
 
-//ÉèÖÃ LED1 ÁÁ¶È£ºpercent È¡ 0~100£¬0 ×î°µ£¬100 ×îÁÁ
+//è®¾ç½® LED1 äº®åº¦ï¼špercent å– 0~100ï¼Œ0 æœ€æš—ï¼Œ100 æœ€äº®
 void PWM_Set_Duty(uint8_t percent){
 	if(percent > 100){
 		percent = 100;
 	}
-	//TIMER40 ÖÜÆÚÎª 1000 ¸ö¼ÆÊı£¬°´°Ù·Ö±È»»Ëã±È½ÏÖµ
+	//TIMER40 å‘¨æœŸä¸º 1000 ä¸ªè®¡æ•°ï¼ŒæŒ‰ç™¾åˆ†æ¯”æ¢ç®—æ¯”è¾ƒå€¼
 	timer_channel_output_pulse_value_config(TIMER40,TIMER_CH_1,(uint32_t)percent * 10);
 }

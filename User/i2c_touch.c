@@ -1,7 +1,7 @@
 #include "i2c_touch.h"
 
-//´¥ÃşÆÁÓ²¼ş I2C2£ºSCL=PH7£¬SDA=PH8£¬¸´ÓÃ AF4£¬¿ªÂ©Êä³ö
-//GD32H7 µÄ I2C Îª v2 ¼Ü¹¹£¨TIMINGR£©£¬Ê±Ğò²ÎÊıÈ¡¹Ù·½ EVAL Àı³ÌÖµ£¨Ô¼ 100kHz£©
+//è§¦æ‘¸å±ç¡¬ä»¶ I2C2ï¼šSCL=PH7ï¼ŒSDA=PH8ï¼Œå¤ç”¨ AF4ï¼Œå¼€æ¼è¾“å‡º
+//GD32H7 çš„ I2C ä¸º v2 æ¶æ„ï¼ˆTIMINGRï¼‰ï¼Œæ—¶åºå‚æ•°å–å®˜æ–¹ EVAL ä¾‹ç¨‹å€¼ï¼ˆçº¦ 100kHzï¼‰
 #define I2C_TOUCH_PERIPH	I2C2
 #define I2C_TOUCH_PORT		GPIOH
 #define I2C_TOUCH_SCL_PIN	GPIO_PIN_7
@@ -16,7 +16,7 @@ static void I2C_Touch_Delay(void){
 	}
 }
 
-//µÈ´ı±êÖ¾Î»ÖÃÎ»£¬³¬Ê±·µ»Ø 1
+//ç­‰å¾…æ ‡å¿—ä½ç½®ä½ï¼Œè¶…æ—¶è¿”å› 1
 static uint8_t I2C_Touch_Wait_Flag(uint32_t flag){
 	volatile uint32_t timeout = I2C_TOUCH_TIMEOUT;
 
@@ -26,7 +26,7 @@ static uint8_t I2C_Touch_Wait_Flag(uint32_t flag){
 	return (timeout > 0) ? 0 : 1;
 }
 
-//µÈ´ı×ÜÏß¿ÕÏĞ£¬³¬Ê±·µ»Ø 1
+//ç­‰å¾…æ€»çº¿ç©ºé—²ï¼Œè¶…æ—¶è¿”å› 1
 static uint8_t I2C_Touch_Wait_Idle(void){
 	volatile uint32_t timeout = I2C_TOUCH_TIMEOUT;
 
@@ -36,7 +36,7 @@ static uint8_t I2C_Touch_Wait_Idle(void){
 	return (timeout > 0) ? 0 : 1;
 }
 
-//ÍâÉè²ÎÊıÅäÖÃ£ºÊ±ÖÓÔ´ 64MHz ·ÖÆµ£¬Ô¼ 100kHz
+//å¤–è®¾å‚æ•°é…ç½®ï¼šæ—¶é’Ÿæº 64MHz åˆ†é¢‘ï¼Œçº¦ 100kHz
 static void I2C_Touch_Periph_Config(void){
 	rcu_i2c_clock_config(IDX_I2C2,RCU_I2CSRC_IRC64MDIV);
 	i2c_timing_config(I2C_TOUCH_PERIPH,0x0,0x6,0);
@@ -44,14 +44,14 @@ static void I2C_Touch_Periph_Config(void){
 	i2c_enable(I2C_TOUCH_PERIPH);
 }
 
-//Òı½ÅÇĞ»Ø¸´ÓÃ¿ªÂ©
+//å¼•è„šåˆ‡å›å¤ç”¨å¼€æ¼
 static void I2C_Touch_Pins_AF(void){
 	gpio_af_set(I2C_TOUCH_PORT,GPIO_AF_4,I2C_TOUCH_SCL_PIN | I2C_TOUCH_SDA_PIN);
 	gpio_mode_set(I2C_TOUCH_PORT,GPIO_MODE_AF,GPIO_PUPD_PULLUP,I2C_TOUCH_SCL_PIN | I2C_TOUCH_SDA_PIN);
 	gpio_output_options_set(I2C_TOUCH_PORT,GPIO_OTYPE_OD,GPIO_OSPEED_60MHZ,I2C_TOUCH_SCL_PIN | I2C_TOUCH_SDA_PIN);
 }
 
-//×ÜÏß¿¨ËÀ»Ö¸´£º°Ñ SCL/SDA µ±ÆÕÍ¨ IO£¬´ò 9 ¸öÊ±ÖÓ + Í£Ö¹Î»£¬ÔÙ´Ó»úÊÍ·ÅºóÖØÅäÍâÉè
+//æ€»çº¿å¡æ­»æ¢å¤ï¼šæŠŠ SCL/SDA å½“æ™®é€š IOï¼Œæ‰“ 9 ä¸ªæ—¶é’Ÿ + åœæ­¢ä½ï¼Œå†ä»æœºé‡Šæ”¾åé‡é…å¤–è®¾
 static void I2C_Touch_Bus_Recover(void){
 	uint8_t i;
 
@@ -65,7 +65,7 @@ static void I2C_Touch_Bus_Recover(void){
 		gpio_bit_set(I2C_TOUCH_PORT,I2C_TOUCH_SCL_PIN);
 		I2C_Touch_Delay();
 	}
-	//²¹Ò»¸öÍ£Ö¹Î»£ºSCL ¸ßµçÆ½ÆÚ¼ä SDA ÓÉµÍ±ä¸ß
+	//è¡¥ä¸€ä¸ªåœæ­¢ä½ï¼šSCL é«˜ç”µå¹³æœŸé—´ SDA ç”±ä½å˜é«˜
 	gpio_bit_reset(I2C_TOUCH_PORT,I2C_TOUCH_SDA_PIN);
 	I2C_Touch_Delay();
 	gpio_bit_set(I2C_TOUCH_PORT,I2C_TOUCH_SCL_PIN);
@@ -78,7 +78,7 @@ static void I2C_Touch_Bus_Recover(void){
 	I2C_Touch_Periph_Config();
 }
 
-//ÆğÊ¼Ç°¼ì²é×ÜÏß£º¿¨×¡ÏÈ»Ö¸´£¬ÔÙÈ·ÈÏ¿ÕÏĞ
+//èµ·å§‹å‰æ£€æŸ¥æ€»çº¿ï¼šå¡ä½å…ˆæ¢å¤ï¼Œå†ç¡®è®¤ç©ºé—²
 static uint8_t I2C_Touch_Prepare(void){
 	if(I2C_Touch_Wait_Idle()){
 		I2C_Touch_Bus_Recover();
@@ -89,7 +89,7 @@ static uint8_t I2C_Touch_Prepare(void){
 	return 0;
 }
 
-//·¢Ò»¸ö×Ö½Ú£ºµÈ·¢ËÍ»º³å¿Õ ¡ú Ğ´Êı¾İ ¡ú µÈÒÆÎ»Íê³É
+//å‘ä¸€ä¸ªå­—èŠ‚ï¼šç­‰å‘é€ç¼“å†²ç©º â†’ å†™æ•°æ® â†’ ç­‰ç§»ä½å®Œæˆ
 static uint8_t I2C_Touch_Send_Byte(uint8_t data){
 	if(I2C_Touch_Wait_Flag(I2C_FLAG_TBE)){
 		return 1;
@@ -101,7 +101,7 @@ static uint8_t I2C_Touch_Send_Byte(uint8_t data){
 	return 0;
 }
 
-//µÈÍ£Ö¹Î»²úÉú²¢Çå±êÖ¾
+//ç­‰åœæ­¢ä½äº§ç”Ÿå¹¶æ¸…æ ‡å¿—
 static uint8_t I2C_Touch_Wait_Stop(void){
 	uint8_t err = I2C_Touch_Wait_Flag(I2C_FLAG_STPDET);
 
@@ -111,7 +111,7 @@ static uint8_t I2C_Touch_Wait_Stop(void){
 	return err;
 }
 
-//Á¬ĞøĞ´¼Ä´æÆ÷£ºÉè±¸µØÖ· ¡ú Á½×Ö½Ú¼Ä´æÆ÷µØÖ· ¡ú Êı¾İ
+//è¿ç»­å†™å¯„å­˜å™¨ï¼šè®¾å¤‡åœ°å€ â†’ ä¸¤å­—èŠ‚å¯„å­˜å™¨åœ°å€ â†’ æ•°æ®
 uint8_t I2C_Touch_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_t len){
 	uint16_t i;
 	uint8_t err;
@@ -120,10 +120,10 @@ uint8_t I2C_Touch_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_
 		return 1;
 	}
 
-	I2C_STAT(I2C_TOUCH_PERIPH) |= I2C_STAT_TBE;//Çå TDATA
+	I2C_STAT(I2C_TOUCH_PERIPH) |= I2C_STAT_TBE;//æ¸… TDATA
 	i2c_master_addressing(I2C_TOUCH_PERIPH,(uint32_t)(addr << 1),I2C_MASTER_TRANSMIT);
 	i2c_transfer_byte_number_config(I2C_TOUCH_PERIPH,(uint32_t)(len + 2));
-	i2c_automatic_end_enable(I2C_TOUCH_PERIPH);//×Ö½ÚÊıµ½ÆëºóÓ²¼ş×Ô¶¯·¢Í£Ö¹Î»
+	i2c_automatic_end_enable(I2C_TOUCH_PERIPH);//å­—èŠ‚æ•°åˆ°é½åç¡¬ä»¶è‡ªåŠ¨å‘åœæ­¢ä½
 
 	i2c_start_on_bus(I2C_TOUCH_PERIPH);
 	err = I2C_Touch_Send_Byte((uint8_t)(reg >> 8));
@@ -139,7 +139,7 @@ uint8_t I2C_Touch_Write_Reg(uint8_t addr,uint16_t reg,const uint8_t *buf,uint16_
 	return err;
 }
 
-//Á¬Ğø¶Á¼Ä´æÆ÷£ºĞ´¼Ä´æÆ÷µØÖ· ¡ú ÖØ¸´ÆğÊ¼ ¡ú ÇĞ¶Á·½Ïò ¡ú ÊÕÂú len ×Ö½Ú×Ô¶¯Í£Ö¹
+//è¿ç»­è¯»å¯„å­˜å™¨ï¼šå†™å¯„å­˜å™¨åœ°å€ â†’ é‡å¤èµ·å§‹ â†’ åˆ‡è¯»æ–¹å‘ â†’ æ”¶æ»¡ len å­—èŠ‚è‡ªåŠ¨åœæ­¢
 uint8_t I2C_Touch_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len){
 	uint16_t i;
 	uint8_t err;
@@ -148,7 +148,7 @@ uint8_t I2C_Touch_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len){
 		return 1;
 	}
 
-	//µÚÒ»¶Î£ºÖ»·¢ 2 ×Ö½Ú¼Ä´æÆ÷µØÖ·£¬²»×Ô¶¯½áÊø
+	//ç¬¬ä¸€æ®µï¼šåªå‘ 2 å­—èŠ‚å¯„å­˜å™¨åœ°å€ï¼Œä¸è‡ªåŠ¨ç»“æŸ
 	I2C_STAT(I2C_TOUCH_PERIPH) |= I2C_STAT_TBE;
 	i2c_master_addressing(I2C_TOUCH_PERIPH,(uint32_t)(addr << 1),I2C_MASTER_TRANSMIT);
 	i2c_transfer_byte_number_config(I2C_TOUCH_PERIPH,2);
@@ -160,10 +160,10 @@ uint8_t I2C_Touch_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len){
 		err = I2C_Touch_Send_Byte((uint8_t)(reg & 0xFF));
 	}
 	if(err == 0){
-		err = I2C_Touch_Wait_Flag(I2C_FLAG_TC);//µÈµØÖ·¶Î·¢Íê
+		err = I2C_Touch_Wait_Flag(I2C_FLAG_TC);//ç­‰åœ°å€æ®µå‘å®Œ
 	}
 
-	//µÚ¶ş¶Î£ºÖØ¸´ÆğÊ¼£¬ÇĞ¶Á·½Ïò£»reload ´ò¿ªÔÙ¹Ø£¬Óë¹Ù·½Àı³ÌÒ»ÖÂ
+	//ç¬¬äºŒæ®µï¼šé‡å¤èµ·å§‹ï¼Œåˆ‡è¯»æ–¹å‘ï¼›reload æ‰“å¼€å†å…³ï¼Œä¸å®˜æ–¹ä¾‹ç¨‹ä¸€è‡´
 	if(err == 0){
 		i2c_master_addressing(I2C_TOUCH_PERIPH,(uint32_t)((addr << 1) | 0x01),I2C_MASTER_RECEIVE);
 		i2c_reload_enable(I2C_TOUCH_PERIPH);
@@ -189,7 +189,7 @@ uint8_t I2C_Touch_Read_Reg(uint8_t addr,uint16_t reg,uint8_t *buf,uint16_t len){
 	return err;
 }
 
-//I2C2 ³õÊ¼»¯
+//I2C2 åˆå§‹åŒ–
 void I2C_Touch_Init(void){
 	rcu_periph_clock_enable(RCU_GPIOH);
 	rcu_periph_clock_enable(RCU_I2C2);

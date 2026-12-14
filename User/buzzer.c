@@ -1,7 +1,7 @@
 #include "buzzer.h"
 #include "systick.h"
 
-//PB0 ¾­ NPN Èý¼«¹ÜÇý¶¯ÓÐÔ´·äÃùÆ÷£ºÊä³ö¸ßµçÆ½µ¼Í¨·¢Éù
+//PB0 ç» NPN ä¸‰æžç®¡é©±åŠ¨æœ‰æºèœ‚é¸£å™¨ï¼šè¾“å‡ºé«˜ç”µå¹³å¯¼é€šå‘å£°
 #define BUZZER_PORT	GPIOB
 #define BUZZER_PIN	GPIO_PIN_0
 
@@ -25,14 +25,14 @@ void BUZZER_Off(void){
 	buzzer_on = 0;
 }
 
-//·Ç×èÈû·äÃù£ºÖ»¼ÇÂ¼½áÊøÊ±¿Ì£¬ÓÉ BUZZER_Task ¸ºÔð¹Ø¶Ï
+//éžé˜»å¡žèœ‚é¸£ï¼šåªè®°å½•ç»“æŸæ—¶åˆ»ï¼Œç”± BUZZER_Task è´Ÿè´£å…³æ–­
 void BUZZER_Beep(uint16_t ms){
 	BUZZER_On();
 	buzzer_on = 1;
 	buzzer_off_ms = SYSTICK_Get_Ms() + ms;
 }
 
-//Ã¿ 10ms µ÷ÓÃÒ»´Î£ºµ½µã¹Ø¶Ï
+//æ¯ 10ms è°ƒç”¨ä¸€æ¬¡ï¼šåˆ°ç‚¹å…³æ–­
 void BUZZER_Task(void){
 	if((buzzer_on != 0) && ((int32_t)(SYSTICK_Get_Ms() - buzzer_off_ms) >= 0)){
 		BUZZER_Off();

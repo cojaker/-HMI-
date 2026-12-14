@@ -605,7 +605,7 @@ static uint8_t event_head, event_tail;</code></pre>
 <h3>18.2 编码与文件规则</h3>
 <table>
   <tr><th>规则</th><th>说明</th></tr>
-  <tr><td>文件编码</td><td><code>User/</code> 下除 <code>bsp_lcd_display.*</code> 外均为 GB2312；<code>bsp_lcd_display.c/h</code>、<code>lv_port_disp_template.c</code> 为 UTF-8。改文件前先确认编码，避免中文注释变乱码。</td></tr>
+  <tr><td>文件编码</td><td>Day3 收尾后 <code>User/</code> 与 LVGL 移植层统一为 <b>UTF-8（无 BOM）</b>：LVGL 按 UTF-8 解析字符串，注释也能在 VS Code/Trae 正常显示。<code>.vscode/settings.json</code> 固定 <code>"files.encoding": "utf8"</code> 且关闭自动猜测；字库 .c 为纯 ASCII。若用 Keil 编辑器打开，需在 Edit → Configuration → Editor 里把 Encoding 设为 UTF-8。</td></tr>
   <tr><td>新增源文件</td><td>放 <code>User/</code>，并登记进 Keil 工程 User 组，否则不参与编译。</td></tr>
   <tr><td>不引第三方库</td><td>除 GD 固件库与 LVGL 外不新增依赖。</td></tr>
   <tr><td>分层</td><td>硬件驱动（i2c_touch/bsp_lcd_*/sdram/mpu/pwm/led/key/buzzer）→ 服务（ui_test、systick 调度）→ 应用编排（main）。</td></tr>

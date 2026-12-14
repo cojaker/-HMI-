@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "name": "GD32H759IM (Keil AC6)",
+      "includePath": [
+        "${workspaceFolder}/User",
+        "${workspaceFolder}/Firmware/CMSIS/GD/GD32H7xx/Include",
+        "${workspaceFolder}/Firmware/GD32H7xx_standard_peripheral/Include",
+        "${workspaceFolder}/LVGL",
+        "${workspaceFolder}/LVGL/lvgl",
+        "${workspaceFolder}/LVGL/lvgl/src",
+        "${workspaceFolder}/LVGL/lvgl/examples/porting"
+      ],
+      "defines": [
+        "GD32H7XX",
+        "USE_STDPERIPH_DRIVER"
+      ],
+      "cStandard": "c99",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "gcc-arm"
+    }
+  ],
+  "version": 4
+}

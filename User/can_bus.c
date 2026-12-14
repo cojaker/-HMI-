@@ -2,14 +2,14 @@
 #include "usart.h"
 #include "systick.h"
 
-//HXTAL 25MHz ×÷ CAN Ê±ÖÓ£º25MHz / 5 / 10TQ = 500kbps£¬²ÉÑùµã (1+2+5)/10 = 80%
+//HXTAL 25MHz ä½œ CAN æ—¶é’Ÿï¼š25MHz / 5 / 10TQ = 500kbpsï¼Œé‡‡æ ·ç‚¹ (1+2+5)/10 = 80%
 #define CAN_BUS_PRESCALER		5U
 #define CAN_BUS_SJW				2U
 #define CAN_BUS_PTS				2U
 #define CAN_BUS_SEG1			5U
 #define CAN_BUS_SEG2			2U
 
-//¹«ÓÐ¹ýÂËÑÚÂë£ºbit18~28 Îª±ê×¼Ö¡ ID Î»£¬1 ±íÊ¾²ÎÓë±È½Ï
+//å…¬æœ‰è¿‡æ»¤æŽ©ç ï¼šbit18~28 ä¸ºæ ‡å‡†å¸§ ID ä½ï¼Œ1 è¡¨ç¤ºå‚ä¸Žæ¯”è¾ƒ
 #define CAN_BUS_FILTER_ID_MASK	0x1FFC0000U
 
 #define CAN_BUS_SELFTEST_TIMEOUT_MS	100U
@@ -17,7 +17,7 @@
 static can_bus_stat_struct can_stat;
 static uint8_t can_bus_ready = 0;
 
-//PD12 ½ÓÊÕ¡¢PD13 ·¢ËÍ£¬¸´ÓÃ AF5
+//PD12 æŽ¥æ”¶ã€PD13 å‘é€ï¼Œå¤ç”¨ AF5
 static void CAN_Bus_Gpio_Config(void){
 	rcu_periph_clock_enable(RCU_GPIOD);
 
@@ -30,13 +30,13 @@ static void CAN_Bus_Gpio_Config(void){
 	gpio_output_options_set(GPIOD,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_13);
 }
 
-//×°Ò»¸ö½ÓÊÕÓÊÏä£ºCODE=EMPTY ±íÊ¾µÈ´ý½ÓÊÕ£¬ID ÓÉ¹«ÓÐ¹ýÂËÑÚÂëÖðÎ»±È½Ï
+//è£…ä¸€ä¸ªæŽ¥æ”¶é‚®ç®±ï¼šCODE=EMPTY è¡¨ç¤ºç­‰å¾…æŽ¥æ”¶ï¼ŒID ç”±å…¬æœ‰è¿‡æ»¤æŽ©ç é€ä½æ¯”è¾ƒ
 static void CAN_Bus_Rx_Mailbox_Init(uint32_t index,uint32_t id){
 	can_mailbox_descriptor_struct md;
 
 	can_struct_para_init(CAN_MDSC_STRUCT,&md);
-	md.ide = 0;//±ê×¼Ö¡
-	md.rtr = 0;//Êý¾ÝÖ¡
+	md.ide = 0;//æ ‡å‡†å¸§
+	md.rtr = 0;//æ•°æ®å¸§
 	md.id = id;
 	md.code = CAN_MB_RX_STATUS_EMPTY;
 	md.data = 0;
@@ -45,7 +45,7 @@ static void CAN_Bus_Rx_Mailbox_Init(uint32_t index,uint32_t id){
 	can_mailbox_config(CAN_BUS_PERIPH,index,&md);
 }
 
-//·¢ËÍÓÊÏäÔ¤ÖÃÎª INACTIVE£ºcan_init »á°ÑÓÊÏä RAM ÇåÁã£¬CODE=0 ²»´ú±í·¢ËÍ¿ÕÏÐ
+//å‘é€é‚®ç®±é¢„ç½®ä¸º INACTIVEï¼šcan_init ä¼šæŠŠé‚®ç®± RAM æ¸…é›¶ï¼ŒCODE=0 ä¸ä»£è¡¨å‘é€ç©ºé—²
 static void CAN_Bus_Tx_Mailbox_Init(void){
 	can_mailbox_descriptor_struct md;
 
@@ -60,7 +60,7 @@ static void CAN_Bus_Tx_Mailbox_Init(void){
 	can_mailbox_config(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX,&md);
 }
 
-//³õÊ¼»¯ CAN2£ºÊ±ÖÓÔ´¡¢Òý½Å¡¢Î»Ê±Ðò¡¢¹ýÂËÆ÷¡¢Èý¸öÓÊÏä¡¢½øÈëÕý³£Ä£Ê½
+//åˆå§‹åŒ– CAN2ï¼šæ—¶é’Ÿæºã€å¼•è„šã€ä½æ—¶åºã€è¿‡æ»¤å™¨ã€ä¸‰ä¸ªé‚®ç®±ã€è¿›å…¥æ­£å¸¸æ¨¡å¼
 uint8_t CAN_Bus_Config(void){
 	can_parameter_struct param;
 
@@ -71,19 +71,19 @@ uint8_t CAN_Bus_Config(void){
 	can_bus_ready = 0;
 
 	rcu_periph_clock_enable(RCU_CAN2);
-	rcu_can_clock_config(IDX_CAN2,RCU_CANSRC_HXTAL);//25MHz ¾§ÕñÖ±¹©£¬²»Ëæ APB2 ·ÖÆµ±ä»¯
+	rcu_can_clock_config(IDX_CAN2,RCU_CANSRC_HXTAL);//25MHz æ™¶æŒ¯ç›´ä¾›ï¼Œä¸éš APB2 åˆ†é¢‘å˜åŒ–
 	CAN_Bus_Gpio_Config();
 
 	can_deinit(CAN_BUS_PERIPH);
 	can_struct_para_init(CAN_INIT_STRUCT,&param);
-	param.memory_size = CAN_MEMSIZE_4_UNIT;//4 ¸öÓÊÏäµ¥Ôª£º1 ·¢ + 2 ÊÕ + 1 ÓàÁ¿
+	param.memory_size = CAN_MEMSIZE_4_UNIT;//4 ä¸ªé‚®ç®±å•å…ƒï¼š1 å‘ + 2 æ”¶ + 1 ä½™é‡
 	param.mb_public_filter = CAN_BUS_FILTER_ID_MASK;
 	param.prescaler = CAN_BUS_PRESCALER;
 	param.resync_jump_width = CAN_BUS_SJW;
 	param.prop_time_segment = CAN_BUS_PTS;
 	param.time_segment_1 = CAN_BUS_SEG1;
 	param.time_segment_2 = CAN_BUS_SEG2;
-	param.self_reception = ENABLE;//»Ø»·×Ô²âÐèÒª£»Õý³£Ä£Ê½ÏÂ×ÔÉí·¢µÄ 0x201 ²»»áÃüÖÐ 0x301/0x302 ¹ýÂËÆ÷
+	param.self_reception = ENABLE;//å›žçŽ¯è‡ªæµ‹éœ€è¦ï¼›æ­£å¸¸æ¨¡å¼ä¸‹è‡ªèº«å‘çš„ 0x201 ä¸ä¼šå‘½ä¸­ 0x301/0x302 è¿‡æ»¤å™¨
 
 	if(can_init(CAN_BUS_PERIPH,&param) != SUCCESS){
 		return 1;
@@ -97,12 +97,12 @@ uint8_t CAN_Bus_Config(void){
 		return 2;
 	}
 
-	can_auto_busoff_recovery_enable(CAN_BUS_PERIPH);//×ÜÏß¹Ø±Õºó×Ô¶¯»Ö¸´£¬±ÜÃâ°Î²åÏßºóÓÀ¾ÃÀëÏß
+	can_auto_busoff_recovery_enable(CAN_BUS_PERIPH);//æ€»çº¿å…³é—­åŽè‡ªåŠ¨æ¢å¤ï¼Œé¿å…æ‹”æ’çº¿åŽæ°¸ä¹…ç¦»çº¿
 	can_bus_ready = 1;
 	return 0;
 }
 
-//·¢ËÍÒ»Ö¡±ê×¼Êý¾ÝÖ¡£ºÓÊÏä¿ÕÏÐ²ÅÐ´£¬Ã¦Ôò·µ»Ø BUSY
+//å‘é€ä¸€å¸§æ ‡å‡†æ•°æ®å¸§ï¼šé‚®ç®±ç©ºé—²æ‰å†™ï¼Œå¿™åˆ™è¿”å›ž BUSY
 uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	can_mailbox_descriptor_struct md;
 
@@ -114,7 +114,7 @@ uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	}
 
 	if(can_mailbox_code_get(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX) != CAN_MB_TX_STATUS_INACTIVE){
-		//ÉÏÒ»Ö¡ÈÔ¹ÒÔÚÓÊÏäÀï£¨ÎÞ½ÚµãÓ¦´ð»áÒ»Ö±ÖØ·¢£©£¬ÏÈÖÐÖ¹ÔÙ³¢ÊÔÒ»´Î
+		//ä¸Šä¸€å¸§ä»æŒ‚åœ¨é‚®ç®±é‡Œï¼ˆæ— èŠ‚ç‚¹åº”ç­”ä¼šä¸€ç›´é‡å‘ï¼‰ï¼Œå…ˆä¸­æ­¢å†å°è¯•ä¸€æ¬¡
 		can_transmit_abort_enable(CAN_BUS_PERIPH);
 		can_mailbox_transmit_abort(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX);
 		can_transmit_abort_disable(CAN_BUS_PERIPH);
@@ -128,7 +128,7 @@ uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	md.ide = 0;
 	md.rtr = 0;
 	md.id = frame->id;
-	md.code = CAN_MB_TX_STATUS_DATA;//Ð´Èë¼´´¥·¢·¢ËÍ
+	md.code = CAN_MB_TX_STATUS_DATA;//å†™å…¥å³è§¦å‘å‘é€
 	md.data = (uint32_t *)frame->data;
 	md.data_bytes = frame->dlc;
 
@@ -137,7 +137,7 @@ uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	return CAN_BUS_OK;
 }
 
-//ÊÕÒ»Ö¡£ºÏÈ¿´ 0x301 ÓÊÏä£¬ÔÙ¿´ 0x302 ÓÊÏä£»¶ÁÍêÖØÐÂ×°ÌîÓÊÏäÒÔ±ã¼ÌÐø½ÓÊÕ
+//æ”¶ä¸€å¸§ï¼šå…ˆçœ‹ 0x301 é‚®ç®±ï¼Œå†çœ‹ 0x302 é‚®ç®±ï¼›è¯»å®Œé‡æ–°è£…å¡«é‚®ç®±ä»¥ä¾¿ç»§ç»­æŽ¥æ”¶
 uint8_t CAN_Bus_Receive(can_bus_frame_struct *frame){
 	can_mailbox_descriptor_struct md;
 	uint32_t index;
@@ -166,10 +166,10 @@ uint8_t CAN_Bus_Receive(can_bus_frame_struct *frame){
 		frame->id = md.id;
 		frame->dlc = (uint8_t)md.dlc;
 
-		//ÖØÐÂ×°Ìî£¬µÈ´ýÏÂÒ»Ö¡
+		//é‡æ–°è£…å¡«ï¼Œç­‰å¾…ä¸‹ä¸€å¸§
 		CAN_Bus_Rx_Mailbox_Init(index,(index == CAN_BUS_RX_MAILBOX_301) ? CAN_BUS_ID_BODY_STATUS : CAN_BUS_ID_DRIVE_STATUS);
 
-		//½»²æºË¶Ô ID£¬·ÀÖ¹¹ýÂËÆ÷ÅäÖÃÒì³£Ê±°Ñ±ðµÄÖ¡µ±×´Ì¬Ö¡
+		//äº¤å‰æ ¸å¯¹ IDï¼Œé˜²æ­¢è¿‡æ»¤å™¨é…ç½®å¼‚å¸¸æ—¶æŠŠåˆ«çš„å¸§å½“çŠ¶æ€å¸§
 		if((frame->id != CAN_BUS_ID_BODY_STATUS) && (frame->id != CAN_BUS_ID_DRIVE_STATUS)){
 			can_stat.rx_drop++;
 			return CAN_BUS_ERR_PARAM;

@@ -176,7 +176,7 @@ void lv_port_indev_init(void)
 static void touchpad_init(void)
 {
     /*Your code comes here*/
-    /* 3?¨º??¡¥¡ä£¤?t?¨¢ */
+    /* 3?Ãª??Ë‰â€²ï¿¥?t?Ã¡ */
     LCD_Touch_Config();
 }
 

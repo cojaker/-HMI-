@@ -1,8 +1,8 @@
 #include "bsp_ipa.h"
 #include "bsp_lcd_display.h"
 
-//IPA ÕûÆÁ°áÔË£ºÔ´Îª LVGL äÖÈ¾»º³å£¨RGB565£©£¬Ä¿±êÎª TLI Í¼²ã0 ÏÔ´æ£¨RGB565£©
-//ÅäÖÃÍê³ÉºóÓÉµ÷ÓÃÕßÖ´ĞĞ ipa_transfer_enable() Æô¶¯°áÔË£¬ÔÙµÈ FTF ±êÖ¾
+//IPA æ•´å±æ¬è¿ï¼šæºä¸º LVGL æ¸²æŸ“ç¼“å†²ï¼ˆRGB565ï¼‰ï¼Œç›®æ ‡ä¸º TLI å›¾å±‚0 æ˜¾å­˜ï¼ˆRGB565ï¼‰
+//é…ç½®å®Œæˆåç”±è°ƒç”¨è€…æ‰§è¡Œ ipa_transfer_enable() å¯åŠ¨æ¬è¿ï¼Œå†ç­‰ FTF æ ‡å¿—
 void ipa_config(uint32_t src_addr){
 	ipa_destination_parameter_struct	ipa_destination_init_struct;
 	ipa_foreground_parameter_struct		ipa_fg_init_struct;
@@ -12,10 +12,10 @@ void ipa_config(uint32_t src_addr){
 	rcu_periph_clock_enable(RCU_IPA);
 
 	ipa_deinit();
-	//Ç°¾°ÄÚ´æÖ±½Ó°áµ½Ä¿±êÄÚ´æ£¬²»×öÏñËØ¸ñÊ½×ª»»
+	//å‰æ™¯å†…å­˜ç›´æ¥æ¬åˆ°ç›®æ ‡å†…å­˜ï¼Œä¸åšåƒç´ æ ¼å¼è½¬æ¢
 	ipa_pixel_format_convert_mode_set(IPA_FGTODE);
 
-	//Ä¿±ê£ºÍ¼²ã0 ÏÔ´æ£¬RGB565£¬ÕûÆÁ£¬ĞĞÆ«ÒÆÎª 0
+	//ç›®æ ‡ï¼šå›¾å±‚0 æ˜¾å­˜ï¼ŒRGB565ï¼Œæ•´å±ï¼Œè¡Œåç§»ä¸º 0
 	ipa_destination_init_struct.destination_pf = IPA_DPF_RGB565;
 	ipa_destination_init_struct.destination_memaddr = LTDC_LAYER0_FRAMEBUFFER;
 	ipa_destination_init_struct.destination_pregreen = 0;
@@ -34,7 +34,7 @@ void ipa_config(uint32_t src_addr){
 	ipa_destination_init_struct.image_scaling_height = 0;
 	ipa_destination_init(&ipa_destination_init_struct);
 
-	//Ç°¾°£ºÔ´»º³å£¬RGB565£¬ÎŞ Alpha »ìºÏ£¬²»Ê¹ÓÃ¸ôĞĞ
+	//å‰æ™¯ï¼šæºç¼“å†²ï¼ŒRGB565ï¼Œæ—  Alpha æ··åˆï¼Œä¸ä½¿ç”¨éš”è¡Œ
 	ipa_fg_init_struct.foreground_memaddr = src_addr;
 	ipa_fg_init_struct.foreground_pf = FOREGROUND_PPF_RGB565;
 	ipa_fg_init_struct.foreground_alpha_algorithm = IPA_FG_ALPHA_MODE_0;
@@ -47,6 +47,6 @@ void ipa_config(uint32_t src_addr){
 	ipa_fg_init_struct.foreground_efuv_memaddr = 0;
 	ipa_foreground_init(&ipa_fg_init_struct);
 
-	//ÇåµôÉÏÒ»´Î´«ÊäÍê³ÉµÄ±êÖ¾£¬·ñÔòµ÷ÓÃÕßµÄµÈ´ıÑ­»·»áÁ¢¼´·µ»Ø
+	//æ¸…æ‰ä¸Šä¸€æ¬¡ä¼ è¾“å®Œæˆçš„æ ‡å¿—ï¼Œå¦åˆ™è°ƒç”¨è€…çš„ç­‰å¾…å¾ªç¯ä¼šç«‹å³è¿”å›
 	ipa_interrupt_flag_clear(IPA_INT_FLAG_FTF);
 }

@@ -3,11 +3,11 @@
 
 void USART_Config(){
 	
-	//´ò¿ªÊ¹ÄÜÍâÉèÊ±ÖÓ
+	//æ‰“å¼€ä½¿èƒ½å¤–è®¾æ—¶é’Ÿ
 	rcu_periph_clock_enable(RCU_GPIOA);
 	rcu_periph_clock_enable(RCU_USART0);
 	
-	//ÅäÖÃGPIO¶Ë¿ÚÄ£Ê½
+	//é…ç½®GPIOç«¯å£æ¨¡å¼
 	gpio_af_set(GPIOA,GPIO_AF_7,GPIO_PIN_9);
 	gpio_mode_set(GPIOA,GPIO_MODE_AF,GPIO_PUPD_NONE,GPIO_PIN_9);
 	gpio_output_options_set(GPIOA,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_9);
@@ -16,24 +16,24 @@ void USART_Config(){
 	gpio_mode_set(GPIOA,GPIO_MODE_AF,GPIO_PUPD_PULLUP,GPIO_PIN_10);
 	gpio_output_options_set(GPIOA,GPIO_OTYPE_PP,GPIO_OSPEED_100_220MHZ,GPIO_PIN_10);
 	
-	//ÅäÖÃ´®¿Ú
+	//é…ç½®ä¸²å£
 	usart_deinit(USART0);
-	usart_baudrate_set(USART0,115200);//²¨ÌØÂÊ
-	usart_word_length_set(USART0,USART_WL_8BIT);//×Ö³¤
-	usart_parity_config(USART0,USART_PM_NONE);//Ğ£ÑéÎ»
-	usart_stop_bit_set(USART0,USART_STB_1BIT);//Í£Ö¹Î»
-	usart_transmit_config(USART0,USART_TRANSMIT_ENABLE);//·¢ËÍÎ»Ê¹ÄÜ
-	usart_receive_config(USART0,USART_RECEIVE_ENABLE);//½ÓÊÜÎ»Ê¹ÄÜ
-	usart_hardware_flow_rts_config(USART0,USART_RTS_DISABLE);//ÅäÖÃÓ²¼şÁ÷¿ØÖÆRTS¹Ø
-	usart_hardware_flow_cts_config(USART0,USART_CTS_DISABLE);//ÅäÖÃÓ²¼şÁ÷¿ØÖÆCTS¹Ø
+	usart_baudrate_set(USART0,115200);//æ³¢ç‰¹ç‡
+	usart_word_length_set(USART0,USART_WL_8BIT);//å­—é•¿
+	usart_parity_config(USART0,USART_PM_NONE);//æ ¡éªŒä½
+	usart_stop_bit_set(USART0,USART_STB_1BIT);//åœæ­¢ä½
+	usart_transmit_config(USART0,USART_TRANSMIT_ENABLE);//å‘é€ä½ä½¿èƒ½
+	usart_receive_config(USART0,USART_RECEIVE_ENABLE);//æ¥å—ä½ä½¿èƒ½
+	usart_hardware_flow_rts_config(USART0,USART_RTS_DISABLE);//é…ç½®ç¡¬ä»¶æµæ§åˆ¶RTSå…³
+	usart_hardware_flow_cts_config(USART0,USART_CTS_DISABLE);//é…ç½®ç¡¬ä»¶æµæ§åˆ¶CTSå…³
 	
-	//Ê¹ÄÜ½ÓÊÕ·Ç¿ÕÖĞ¶Ï
+	//ä½¿èƒ½æ¥æ”¶éç©ºä¸­æ–­
 	usart_interrupt_enable(USART0,USART_INT_RFNE);
 	
-	//ÅäÖÃÓÅÏÈ¼¶
+	//é…ç½®ä¼˜å…ˆçº§
 	nvic_irq_enable(USART0_IRQn,2,0);
 	
-	//Ê¹ÄÜÍ¨µÀ
+	//ä½¿èƒ½é€šé“
 	usart_enable(USART0);
 }
 
@@ -43,14 +43,14 @@ void usart_SendByte(uint32_t usart_periph,uint8_t ch){
 }
 
 void usart_SendString(uint32_t usart_periph,const char *str){
-	while(*str != '\0'){//Öğ¸ö×Ö·û·¢ËÍ£¬Ö±µ½Óöµ½×Ö·û´®½áÊø·û
+	while(*str != '\0'){//é€ä¸ªå­—ç¬¦å‘é€ï¼Œç›´åˆ°é‡åˆ°å­—ç¬¦ä¸²ç»“æŸç¬¦
 		usart_SendByte(usart_periph,(uint8_t)*str);
 		str++;
 	}
-	while(usart_flag_get(usart_periph,USART_FLAG_TC) == RESET);//µÈ´ı×îºóÒ»¸ö×Ö½ÚÕæÕı·¢ËÍÍê³É£¬TC ÖÃÎ»ºó·µ»Ø
+	while(usart_flag_get(usart_periph,USART_FLAG_TC) == RESET);//ç­‰å¾…æœ€åä¸€ä¸ªå­—èŠ‚çœŸæ­£å‘é€å®Œæˆï¼ŒTC ç½®ä½åè¿”å›
 }
 
-//Ê®½øÖÆ·¢ËÍÎŞ·ûºÅÕûÊı£¬½öÓÃÓÚµ÷ÊÔ´òµã
+//åè¿›åˆ¶å‘é€æ— ç¬¦å·æ•´æ•°ï¼Œä»…ç”¨äºè°ƒè¯•æ‰“ç‚¹
 void usart_SendUint(uint32_t usart_periph,uint32_t num){
 	char buf[11];
 	int8_t i = 0;

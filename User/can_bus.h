@@ -3,7 +3,7 @@
 
 #include "gd32h7xx.h"
 
-//CAN2£ºPD12=RX¡¢PD13=TX£¬AF5£¬Íâ½Ó SIT1042AQ
+//CAN2ï¼šPD12=RXã€PD13=TXï¼ŒAF5ï¼Œå¤–æ¥ SIT1042AQ
 #define CAN_BUS_PERIPH			CAN2
 #define CAN_BUS_BAUDRATE		500000U
 #define CAN_BUS_TX_MAILBOX		0U
@@ -12,7 +12,7 @@
 #define CAN_BUS_ID_BODY_STATUS	0x301U
 #define CAN_BUS_ID_DRIVE_STATUS	0x302U
 
-//·µ»ØÂë£º0 ³É¹¦£¬ÆäÓàÎªÊ§°ÜÔ­Òò
+//è¿”å›ç ï¼š0 æˆåŠŸï¼Œå…¶ä½™ä¸ºå¤±è´¥åŸå› 
 typedef enum{
 	CAN_BUS_OK = 0,
 	CAN_BUS_ERR_PARAM,
@@ -20,14 +20,14 @@ typedef enum{
 	CAN_BUS_ERR_EMPTY
 }can_bus_result_enum;
 
-//Ò»Ö¡±ê×¼Êı¾İÖ¡£ºID 11 Î»£¬DLC 0~8
+//ä¸€å¸§æ ‡å‡†æ•°æ®å¸§ï¼šID 11 ä½ï¼ŒDLC 0~8
 typedef struct{
 	uint32_t id;
 	uint8_t dlc;
 	uint8_t data[8];
 }can_bus_frame_struct;
 
-//ÊÕ·¢Í³¼Æ£¬ÓÃÓÚÁªµ÷¼ÇÂ¼Óë³¬Ê±ÅĞ¶Ï
+//æ”¶å‘ç»Ÿè®¡ï¼Œç”¨äºè”è°ƒè®°å½•ä¸è¶…æ—¶åˆ¤æ–­
 typedef struct{
 	uint32_t tx_ok;
 	uint32_t tx_busy;
