@@ -11,6 +11,7 @@ typedef struct{
 
 void APP_Settings_Init(void);
 const app_settings_struct *APP_Settings_Get(void);
+void APP_Settings_Apply(uint8_t key_beep,uint8_t backlight);
 void APP_Settings_Toggle_KeyBeep(void);
 void APP_Settings_Toggle_Backlight(void);
 void APP_Settings_Restore_Default(void);

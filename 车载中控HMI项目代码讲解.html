@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>车载中控 HMI 项目代码讲解（Day3 五页界面与告警闭环）</title>
+<title>车载中控 HMI 项目代码讲解（Day4 Flash 持久化）</title>
 <style>
   :root{
     --ink:#1f2328; --muted:#57606a; --line:#d0d7de; --bg:#ffffff;
@@ -46,7 +46,7 @@
 <main>
 
 <h1>车载中控 HMI 项目代码讲解</h1>
-<p class="sub">对应版本：Day3（五页界面 / 本地控制 / 告警闭环）　|　平台：GD32H759IMK6 + 480×272 RGB 屏 + GT1158 触摸 + LVGL 9.2.3</p>
+<p class="sub">对应版本：Day4（Flash 持久化：时间 / 设置 / 空调状态）　|　平台：GD32H759IMK6 + 480×272 RGB 屏 + GT1158 触摸 + LVGL 9.2.3</p>
 <p class="sub">讲解范围：项目中<b>自行实现</b>的核心 .c/.h（User 目录 + LVGL 移植层）。Firmware 固件库、LVGL 内核源码属于第三方库，只在调用关系上说明，不逐行展开。</p>
 
 <div class="toc">
@@ -81,6 +81,7 @@
     <li><a href="#alarm">28. alarm_manager.c/h + 告警页</a></li>
     <li><a href="#settings">29. 设置页 + app_clock / app_settings</a></li>
     <li><a href="#day3">30. Day3 按键语义、验收清单与新增 API</a></li>
+    <li><a href="#store">31. app_store.c/h —— Flash 持久化（Day4）</a></li>
     <li><a href="#index">函数速查索引</a></li>
   </ol>
 </div>
@@ -162,9 +163,9 @@
       <li>注册两个 10 ms 周期任务：按键扫描、蜂鸣器到时关断。</li>
       <li><code>CAN_Bus_Config()</code> → <code>Vehicle_State_Init()</code>，再把 <code>Vehicle_State_Poll</code> 挂到 10 ms 任务。</li>
       <li><code>SDRAM_Config()</code>：EXMC 上电时序；<code>lv_init()</code>：LVGL 内存池在 SDRAM；<code>lv_port_disp_init()</code>：点屏 + IPA。</li>
-      <li>Day3 新增：<code>APP_Clock_Init / APP_Settings_Init / Alarm_Manager_Init</code>，然后 <code>UI_Framework_Init()</code> 建五页骨架。</li>
+      <li>Day3/Day4 新增：<code>APP_Clock_Init / APP_Settings_Init / Alarm_Manager_Init</code>，再 <code>APP_Store_Init()</code> 从上电记录恢复时间/设置/空调状态，然后 <code>UI_Framework_Init()</code> 建五页骨架。</li>
       <li>依次 <code>UI_Page_Aircon/Comfort/Vehicle/Alarm/Settings_Create()</code>，每页自己建控件、焦点组、绑定按键处理函数；必须在显示端口之后。</li>
-      <li><code>lv_port_indev_init()</code>：注册触摸输入设备；再挂 <code>APP_UI_Tick(500)</code> 与 <code>APP_Page_Refresh(100)</code>。</li>
+      <li><code>lv_port_indev_init()</code>：注册触摸输入设备；再挂 <code>APP_UI_Tick(500)</code>、<code>APP_Page_Refresh(100)</code> 与 <code>APP_Store_Poll(500)</code>。</li>
       <li>主循环：<code>(now - last_refresh) &gt;= 50</code> 才刷一次界面（50 ms 节流），其余每轮消费周期任务与按键事件。</li>
     </ol>
   </li>
@@ -995,8 +996,75 @@ static uint8_t event_head, event_tail;</code></pre>
 </table>
 </details>
 
+<h2 id="store">31. app_store.c/h —— Flash 持久化（Day4）</h2>
+<details open>
+<summary>存储布局、32 字节记录、A/B 双页、保存策略与 ENDF 踩坑</summary>
+
+<h3>31.1 目标与存储布局</h3>
+<p>Day4 把“掉电会丢”的三类数据落到片内 Flash：<b>时间、背光/按键音、上次空调状态</b>。存储区放在主 Flash 最后两个 4KB 扇区，Keil 的 IROM 同步从 <code>0x3C0000</code> 缩到 <code>0x3BE000</code>，链接器不会把代码放进存储区。</p>
+<table>
+  <tr><th>项</th><th>取值</th><th>说明</th></tr>
+  <tr><td>Flash</td><td>0x08000000 起，3840 KB，4 KB/扇区</td><td>片内主存储区</td></tr>
+  <tr><td>记录页 A</td><td><code>0x083BE000</code></td><td>倒数第 2 个扇区</td></tr>
+  <tr><td>记录页 B</td><td><code>0x083BF000</code></td><td>最后一个扇区</td></tr>
+  <tr><td>为什么不用 SDRAM</td><td>掉电即失</td><td>持久化必须用非易失介质</td></tr>
+</table>
+<div class="note">A/B 两页轮流写：写入前先擦“非活动页”，成功回读后才切换活动页。这样擦除中途掉电，另一页仍然完整。</div>
+
+<h3>31.2 记录格式（32 字节）</h3>
+<pre><code>magic(4) version(2) size(2) seq(4)
+clock_sec(4) backlight(1) key_beep(1) target_temp_x2(1) fan_speed(1)
+blow_mode(1) cooling(1) recirculate(1) seat_heat(1) reading_light(1)
+reserved(3) crc32(4)</code></pre>
+<p>读记录时逐项校验：magic、版本、长度、时间 &lt; 86400、目标温度 32~60、风量 1~7、出风 ≤2、座椅 ≤3、开关位 ≤1，最后算 CRC32（多项式 <code>0xEDB88320</code>，覆盖 crc 之前的全部字节）。任一失败判无效；两页都无效就使用默认值并写一条基线记录。</p>
+
+<h3>31.3 写一页的完整顺序</h3>
+<ol>
+  <li><code>fmc_unlock()</code>，清全部 FMC 标志（ENDF/WPERR/PGSERR/ECC…）；</li>
+  <li><code>fmc_sector_erase(addr)</code>，擦除后再清一次标志；</li>
+  <li>逐字 <code>fmc_word_program()</code>，每次前后都清标志；</li>
+  <li><code>fmc_lock()</code>，<code>__DSB()</code>，<code>SCB_CleanInvalidateDCache()</code>；</li>
+  <li>按字回读并与源数据比对，全部一致才算写入成功。</li>
+</ol>
+<div class="warn"><b>Day4 最大的坑</b>：一开始擦除完成后没清 ENDF 标志，第一次编程写就触发 HardFault。J-Link 现场：PC 在 <code>HardFault_Handler</code>，<code>CFSR=0x00020000</code>（IMPRECISERR），<code>R10=0x083BE000</code>，<code>FMC_STAT=0x00010000</code>（ENDF 已置位）。修法就是上面第 1/2/3 步的“每次操作前后清标志”，并把缓存操作改成 CleanInvalidate。</div>
+
+<h3>31.4 启动恢复与保存策略</h3>
+<table>
+  <tr><th>场景</th><th>行为</th></tr>
+  <tr><td>上电</td><td>读 A/B → 校验 → 取 seq 大的有效记录 → 应用到 <code>APP_Clock</code>、<code>APP_Settings</code>、<code>Vehicle_State</code>；恢复期间置 loading，屏蔽脏标记</td></tr>
+  <tr><td>两页都无效</td><td>保持各模块默认值，打印 <code>no record, use defaults</code>，并写一条基线记录</td></tr>
+  <tr><td>业务改动</td><td>时间/背光/按键音/空调参数变更调用 <code>APP_Store_Mark_Dirty()</code>，2 秒无新改动才写一次</td></tr>
+  <tr><td>运行中时间</td><td>没有待写数据时，每 10 分钟检查一次，时间与记录不同就保存</td></tr>
+  <tr><td>写入失败</td><td>保留脏标记，2 秒后自动重试；成功才清脏标记并刷新时间戳</td></tr>
+  <tr><td>设置页</td><td>版本行右侧显示“已保存”（绿）/“待保存”（黄）；恢复默认立即落盘</td></tr>
+</table>
+
+<h3>31.5 上板验证记录</h3>
+<table>
+  <tr><th>用例</th><th>结果</th></tr>
+  <tr><td>首次上电无记录</td><td><code>A=0 B=0 → no record, use defaults → save seq=1 page=B</code></td></tr>
+  <tr><td>复位加载</td><td><code>A=0 B=1 → load ok seq=1 page=B → app ready</code></td></tr>
+  <tr><td>连点去抖</td><td>连续 3 次改动只产生 1 条 save；快速连点 10 次温度 seq 只 +1</td></tr>
+  <tr><td>定时保存</td><td>测试版把间隔缩到 15 s，观察到按页交替的连续 save；正式版恢复 10 分钟</td></tr>
+  <tr><td>记录内容</td><td>J-Link 直接读 Flash：B 页默认记录为 12:00:00 / 24.0℃ / 风量 3 / 吹面 / 制冷开</td></tr>
+  <tr><td>破坏 CRC</td><td>两页 CRC 改错后复位：<code>A=0 B=0 → no record, use defaults → save seq=1</code>，系统不跑飞</td></tr>
+</table>
+<div class="note">日志里的 <code>[ac] SENDFAIL ret=2</code> 是 CAN 总线上没有对端时发送邮箱忙，和持久化无关；有回显节点时会变成 <code>WAIT / CONFIRMED</code>。</div>
+
+<h3>31.6 接口</h3>
+<table>
+  <tr><th>函数</th><th>作用</th></tr>
+  <tr><td><code>APP_Store_Init()</code></td><td>上电读 A/B、校验、应用或写默认基线</td></tr>
+  <tr><td><code>APP_Store_Poll()</code></td><td>500 ms 任务：脏标记去抖、10 分钟时间保存、失败重试</td></tr>
+  <tr><td><code>APP_Store_Mark_Dirty()</code></td><td>业务侧标记“有改动待保存”，2 秒窗口内合并</td></tr>
+  <tr><td><code>APP_Store_Save_Now()</code></td><td>立即保存（恢复默认等场景）</td></tr>
+  <tr><td><code>APP_Store_Is_Pending() / Status_Text()</code></td><td>给设置页提供“待保存/已保存”状态</td></tr>
+  <tr><td><code>APP_Store_Valid() / Get()</code></td><td>查询当前记录有效性与内容</td></tr>
+</table>
+</details>
+
 <hr>
-<p class="small">本页为静态讲解文档，内容与工作区代码（Day3）一致。修改代码后请同步更新对应章节。</p>
+<p class="small">本页为静态讲解文档，内容与工作区代码（Day4）一致。修改代码后请同步更新对应章节。</p>
 
 </main>
 </body>

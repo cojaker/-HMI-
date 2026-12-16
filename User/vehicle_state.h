@@ -53,6 +53,8 @@ uint8_t Vehicle_State_Cooling_Toggle(void);
 uint8_t Vehicle_State_Recirc_Toggle(void);
 uint8_t Vehicle_State_Seat_Bump(int8_t step);
 uint8_t Vehicle_State_ReadingLight_Toggle(void);
+void Vehicle_State_Load_AC(uint8_t target_temp_x2,uint8_t fan_speed,uint8_t blow_mode,
+	uint8_t cooling,uint8_t recirculate,uint8_t seat_heat,uint8_t reading_light);
 
 uint8_t Vehicle_State_Send_DriveCmd(uint8_t cmd);
 void Vehicle_State_Reset_AC(void);

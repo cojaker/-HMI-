@@ -12,6 +12,7 @@
 #include "app_clock.h"
 #include "app_settings.h"
 #include "alarm_manager.h"
+#include "app_store.h"
 #include "ui_framework.h"
 #include "ui_theme.h"
 #include "ui_page_aircon.h"
@@ -137,6 +138,7 @@ int main(void)
 	APP_Clock_Init();//软件时钟，上电 12:00:00
 	APP_Settings_Init();//按键音/背光默认开
 	Alarm_Manager_Init();
+	APP_Store_Init();//上电恢复时间/设置/空调状态，无记录则用默认值
 	UI_Framework_Init();//五页框架：顶栏/内容区/底栏
 	UI_Page_Aircon_Create();//Day3 五个页面
 	UI_Page_Comfort_Create();
@@ -151,6 +153,7 @@ int main(void)
 
 	SYSTICK_Task_Add(APP_UI_Tick,500);//顶栏时间/链路状态/告警轮询
 	SYSTICK_Task_Add(APP_Page_Refresh,100);//当前页数据刷新
+	SYSTICK_Task_Add(APP_Store_Poll,500);//持久化：去抖保存与定时存时间
 
 	usart_SendString(USART0,"[7] app ready\r\n");
 

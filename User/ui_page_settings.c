@@ -3,14 +3,16 @@
 #include "ui_theme.h"
 #include "app_clock.h"
 #include "app_settings.h"
+#include "app_store.h"
 #include "vehicle_state.h"
 #include <stdio.h>
 
-#define APP_VERSION_TEXT	"V1.0.3"
+#define APP_VERSION_TEXT	"V1.0.4"
 #define APP_CLOCK_DEFAULT_SEC	(12U * 3600U)
 
 static lv_obj_t *lbl_time;
 static lv_obj_t *lbl_version;
+static lv_obj_t *lbl_save;
 static lv_obj_t *btn_backlight;
 static lv_obj_t *btn_beep;
 static lv_obj_t *btn_reset;
@@ -60,6 +62,7 @@ static void reset_event(lv_event_t *e){
 		Vehicle_State_Reset_AC();
 		Vehicle_State_Send_AC();
 		APP_Clock_Set_Sec(APP_CLOCK_DEFAULT_SEC);
+		APP_Store_Save_Now();//恢复默认立即落盘，不等 2s 去抖
 		UI_Page_Settings_Refresh();
 	}
 }
@@ -74,6 +77,7 @@ void UI_Page_Settings_Create(void){
 
 	UI_Theme_Label(card,"版本",16,6,UI_COLOR_MUTED);
 	lbl_version = UI_Theme_Label(card,APP_VERSION_TEXT,96,6,UI_COLOR_TEXT);
+	lbl_save = UI_Theme_Label(card,"已保存",200,6,UI_COLOR_OK);
 
 	UI_Theme_Label(card,"背光",16,46,UI_COLOR_MUTED);
 	btn_backlight = UI_Theme_Button(card,292,44,156,32,"开");
@@ -122,4 +126,7 @@ void UI_Page_Settings_Refresh(void){
 	APP_Clock_Format(buf,sizeof(buf));
 	UI_Theme_Set_Text(lbl_time,buf);
 	UI_Theme_Set_Text(lbl_version,APP_VERSION_TEXT);
+
+	UI_Theme_Set_Text(lbl_save,APP_Store_Status_Text());
+	UI_Theme_Set_Text_Color(lbl_save,APP_Store_Is_Pending() ? UI_COLOR_WARN : UI_COLOR_OK);
 }

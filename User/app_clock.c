@@ -1,4 +1,5 @@
 #include "app_clock.h"
+#include "app_store.h"
 #include "systick.h"
 #include <stdio.h>
 
@@ -24,6 +25,7 @@ uint32_t APP_Clock_Get_Sec(void){
 void APP_Clock_Set_Sec(uint32_t sec_of_day){
 	clock_base_sec = sec_of_day % APP_CLOCK_SEC_PER_DAY;
 	clock_base_ms = SYSTICK_Get_Ms();
+	APP_Store_Mark_Dirty();
 }
 
 //时分调整：先取当前值再整体回写，避免跨零点丢位

@@ -3,6 +3,7 @@
 #include "systick.h"
 #include "usart.h"
 #include "led.h"
+#include "app_store.h"
 
 static vehicle_state_struct vehicle;
 
@@ -184,6 +185,7 @@ uint8_t Vehicle_State_Temp_Bump(int8_t step_x2){
 		return 0;
 	}
 	vehicle.last_ac.target_temp_x2 = clamped;
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
@@ -198,6 +200,7 @@ uint8_t Vehicle_State_Fan_Bump(int8_t step){
 		next = CAN_FAN_MAX;
 	}
 	vehicle.last_ac.fan_speed = (uint8_t)next;
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
@@ -207,16 +210,19 @@ uint8_t Vehicle_State_Blow_Next(void){
 	if(vehicle.last_ac.flags.blow_mode > CAN_BLOW_MAX){
 		vehicle.last_ac.flags.blow_mode = 0;
 	}
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
 uint8_t Vehicle_State_Cooling_Toggle(void){
 	vehicle.last_ac.flags.cooling = vehicle.last_ac.flags.cooling ? 0U : 1U;
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
 uint8_t Vehicle_State_Recirc_Toggle(void){
 	vehicle.last_ac.flags.recirculate = vehicle.last_ac.flags.recirculate ? 0U : 1U;
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
@@ -229,6 +235,7 @@ uint8_t Vehicle_State_Seat_Bump(int8_t step){
 		return 0;
 	}
 	vehicle.last_ac.flags.seat_heat = clamped;
+	APP_Store_Mark_Dirty();
 	return 1;
 }
 
@@ -236,13 +243,28 @@ uint8_t Vehicle_State_Seat_Bump(int8_t step){
 uint8_t Vehicle_State_ReadingLight_Toggle(void){
 	vehicle.last_ac.flags.reading_light = vehicle.last_ac.flags.reading_light ? 0U : 1U;
 	LED_Set(LED_ID_1,vehicle.last_ac.flags.reading_light);
+	APP_Store_Mark_Dirty();
 	return 1;
+}
+
+//从持久化记录恢复空调状态：只写状态与 LED1，不发帧
+void Vehicle_State_Load_AC(uint8_t target_temp_x2,uint8_t fan_speed,uint8_t blow_mode,
+	uint8_t cooling,uint8_t recirculate,uint8_t seat_heat,uint8_t reading_light){
+	vehicle.last_ac.target_temp_x2 = clamp_u8((int16_t)target_temp_x2,CAN_TEMP_TARGET_MIN,CAN_TEMP_TARGET_MAX);
+	vehicle.last_ac.fan_speed = clamp_u8((int16_t)fan_speed,CAN_FAN_MIN,CAN_FAN_MAX);
+	vehicle.last_ac.flags.blow_mode = clamp_u8((int16_t)blow_mode,0,CAN_BLOW_MAX);
+	vehicle.last_ac.flags.cooling = cooling ? 1 : 0;
+	vehicle.last_ac.flags.recirculate = recirculate ? 1 : 0;
+	vehicle.last_ac.flags.seat_heat = clamp_u8((int16_t)seat_heat,0,CAN_SEAT_MAX);
+	vehicle.last_ac.flags.reading_light = reading_light ? 1 : 0;
+	LED_Set(LED_ID_1,vehicle.last_ac.flags.reading_light);
 }
 
 //恢复默认空调参数：回到 24.0℃、风量 3、吹面、制冷开、灯灭
 void Vehicle_State_Reset_AC(void){
 	Vehicle_State_Default();
 	LED_Set(LED_ID_1,0);
+	APP_Store_Mark_Dirty();
 }
 
 //驾驶命令帧：Day3 只用于车辆页的加速/减速按钮

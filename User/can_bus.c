@@ -3,16 +3,16 @@
 #include "systick.h"
 
 //HXTAL 25MHz 作 CAN 时钟：25MHz / 5 / 10TQ = 500kbps，采样点 (1+2+5)/10 = 80%
-#define CAN_BUS_PRESCALER		5U
-#define CAN_BUS_SJW				2U
-#define CAN_BUS_PTS				2U
-#define CAN_BUS_SEG1			5U
-#define CAN_BUS_SEG2			2U
+#define CAN_BUS_PRESCALER		5
+#define CAN_BUS_SJW				2
+#define CAN_BUS_PTS				2
+#define CAN_BUS_SEG1			5
+#define CAN_BUS_SEG2			2
 
 //公有过滤掩码：bit18~28 为标准帧 ID 位，1 表示参与比较
-#define CAN_BUS_FILTER_ID_MASK	0x1FFC0000U
+#define CAN_BUS_FILTER_ID_MASK	0x1FFC0000
 
-#define CAN_BUS_SELFTEST_TIMEOUT_MS	100U
+#define CAN_BUS_SELFTEST_TIMEOUT_MS	100
 
 static can_bus_stat_struct can_stat;
 static uint8_t can_bus_ready = 0;
@@ -106,7 +106,7 @@ uint8_t CAN_Bus_Config(void){
 uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	can_mailbox_descriptor_struct md;
 
-	if((frame == 0) || (frame->id > 0x7FFU) || (frame->dlc > 8U)){
+	if((frame == 0) || (frame->id > 0x7FF) || (frame->dlc > 8)){
 		return CAN_BUS_ERR_PARAM;
 	}
 	if(can_bus_ready == 0){
