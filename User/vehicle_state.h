@@ -14,6 +14,8 @@ typedef enum{
 
 #define VEHICLE_STATUS_TIMEOUT_MS	1200U
 #define VEHICLE_ACK_TIMEOUT_MS		500U
+#define VEHICLE_SEND_RETRY_MS		50U
+#define VEHICLE_SEND_RETRY_MAX		3U
 
 //全局车辆状态：显示层只读，CAN 解析层只写
 typedef struct{
@@ -32,6 +34,17 @@ typedef struct{
 	uint8_t can_timeout;
 	uint32_t last_status_ms;
 
+	//总线错误状态：bus-off、错误被动/警告、TEC/REC 与恢复计数
+	uint8_t can_bus_off;
+	uint8_t can_error_passive;
+	uint8_t can_error_warning;
+	uint8_t can_ack_error;
+	uint8_t can_tec;
+	uint8_t can_rec;
+	uint32_t can_busoff_count;
+	uint32_t can_recover_count;
+	uint32_t can_ackerr_count;
+
 	//0x201 控制确认
 	can_ac_control_struct last_ac;
 	vehicle_ack_state_enum ack_state;
@@ -39,6 +52,8 @@ typedef struct{
 	uint8_t ack_mismatch_count;
 	uint32_t ac_send_ok_count;
 	uint32_t ac_send_fail_count;
+	uint32_t ac_retry_ok_count;
+	uint32_t ac_retry_fail_count;
 }vehicle_state_struct;
 
 void Vehicle_State_Init(void);

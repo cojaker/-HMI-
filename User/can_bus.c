@@ -97,7 +97,7 @@ uint8_t CAN_Bus_Config(void){
 		return 2;
 	}
 
-	can_auto_busoff_recovery_enable(CAN_BUS_PERIPH);//总线关闭后自动恢复，避免拔插线后永久离线
+	can_auto_busoff_recovery_disable(CAN_BUS_PERIPH);//bus-off 由上层检测后软件恢复，保证状态可见可控
 	can_bus_ready = 1;
 	return 0;
 }
@@ -105,6 +105,7 @@ uint8_t CAN_Bus_Config(void){
 //发送一帧标准数据帧：邮箱空闲才写，忙则返回 BUSY
 uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 	can_mailbox_descriptor_struct md;
+	uint32_t code;
 
 	if((frame == 0) || (frame->id > 0x7FF) || (frame->dlc > 8)){
 		return CAN_BUS_ERR_PARAM;
@@ -113,12 +114,15 @@ uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame){
 		return CAN_BUS_ERR_PARAM;
 	}
 
-	if(can_mailbox_code_get(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX) != CAN_MB_TX_STATUS_INACTIVE){
+	//空闲(8)与已中止(9)都算可用：中止过的邮箱 code 不会自动回到空闲，只认 8 会永久报忙
+	code = can_mailbox_code_get(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX);
+	if((code != CAN_MB_TX_STATUS_INACTIVE) && (code != CAN_MB_TX_STATUS_ABORT)){
 		//上一帧仍挂在邮箱里（无节点应答会一直重发），先中止再尝试一次
 		can_transmit_abort_enable(CAN_BUS_PERIPH);
 		can_mailbox_transmit_abort(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX);
 		can_transmit_abort_disable(CAN_BUS_PERIPH);
-		if(can_mailbox_code_get(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX) != CAN_MB_TX_STATUS_INACTIVE){
+		code = can_mailbox_code_get(CAN_BUS_PERIPH,CAN_BUS_TX_MAILBOX);
+		if((code != CAN_MB_TX_STATUS_INACTIVE) && (code != CAN_MB_TX_STATUS_ABORT)){
 			can_stat.tx_busy++;
 			return CAN_BUS_ERR_BUSY;
 		}
@@ -184,4 +188,32 @@ uint8_t CAN_Bus_Receive(can_bus_frame_struct *frame){
 
 const can_bus_stat_struct *CAN_Bus_Get_Stat(void){
 	return &can_stat;
+}
+
+//读错误计数器与总线状态：ERR0 是 TEC/REC，ERR1 是 BOF/ERRSI/警告位
+void CAN_Bus_Error_Get(can_bus_error_struct *err){
+	uint32_t err0;
+	uint32_t err1;
+
+	if(err == 0){
+		return;
+	}
+
+	err0 = CAN_ERR0(CAN_BUS_PERIPH);
+	err1 = CAN_ERR1(CAN_BUS_PERIPH);
+
+	err->tec = (uint8_t)(err0 & 0xFF);
+	err->rec = (uint8_t)((err0 >> 8) & 0xFF);
+	err->bus_off = (err1 & CAN_ERR1_BOF) ? 1 : 0;
+	err->error_passive = (((err1 & CAN_ERR1_ERRSI) >> 4) == 1) ? 1 : 0;
+	err->error_warning = (err1 & (CAN_ERR1_TWERRF | CAN_ERR1_RWERRF)) ? 1 : 0;
+	err->ack_error = (err1 & CAN_ERR1_ACKERR) ? 1 : 0;
+}
+
+//软件兜底恢复：重新初始化 CAN，保留原有收发统计
+void CAN_Bus_Recover(void){
+	can_bus_stat_struct saved = can_stat;
+
+	(void)CAN_Bus_Config();
+	can_stat = saved;
 }

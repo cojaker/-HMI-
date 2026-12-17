@@ -35,9 +35,21 @@ typedef struct{
 	uint32_t rx_drop;
 }can_bus_stat_struct;
 
+//总线错误状态：TEC/REC 与 bus-off、错误被动、错误警告
+typedef struct{
+	uint8_t tec;
+	uint8_t rec;
+	uint8_t bus_off;
+	uint8_t error_passive;
+	uint8_t error_warning;
+	uint8_t ack_error;
+}can_bus_error_struct;
+
 uint8_t CAN_Bus_Config(void);
 uint8_t CAN_Bus_Send(const can_bus_frame_struct *frame);
 uint8_t CAN_Bus_Receive(can_bus_frame_struct *frame);
+void CAN_Bus_Error_Get(can_bus_error_struct *err);
+void CAN_Bus_Recover(void);
 const can_bus_stat_struct *CAN_Bus_Get_Stat(void);
 
 #endif

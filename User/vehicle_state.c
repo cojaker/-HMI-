@@ -3,9 +3,19 @@
 #include "systick.h"
 #include "usart.h"
 #include "led.h"
+#include "app_log.h"
 #include "app_store.h"
 
 static vehicle_state_struct vehicle;
+
+//发送失败时缓存最新一帧，50ms 后重试，最多 3 次
+static can_bus_frame_struct ac_pending_frame;
+static uint8_t ac_pending_valid = 0;
+static uint8_t ac_pending_tries = 0;
+static uint32_t ac_pending_ms = 0;
+static uint32_t bus_off_ms = 0;
+
+static void Vehicle_State_Ac_Sent(void);
 
 //把“超出范围的输入”夹回合法区间，避免把非法值发上总线
 static uint8_t clamp_u8(int16_t value,uint8_t min,uint8_t max){
@@ -66,6 +76,10 @@ void Vehicle_State_Init(void){
 	}
 	Vehicle_State_Default();
 	vehicle.ack_state = VEHICLE_ACK_READY;
+	ac_pending_valid = 0;
+	ac_pending_tries = 0;
+	ac_pending_ms = 0;
+	bus_off_ms = 0;
 }
 
 //解析一帧：0x301 刷车身状态并参与确认比对，0x302 刷行驶状态
@@ -91,6 +105,7 @@ static void Vehicle_State_OnFrame(const can_bus_frame_struct *frame){
 		if(vehicle.ack_state == VEHICLE_ACK_WAIT){
 			if(Vehicle_State_FieldsMatch(&body)){
 				vehicle.ack_state = VEHICLE_ACK_CONFIRMED;
+				APP_Log_Add(APP_LOG_ACK_OK,(uint16_t)vehicle.last_ac.seq);
 				usart_SendString(USART0,"[ac] CONFIRMED seq=");
 				usart_SendUint(USART0,vehicle.last_ac.seq);
 				usart_SendString(USART0,"\r\n");
@@ -119,7 +134,9 @@ static void Vehicle_State_OnFrame(const can_bus_frame_struct *frame){
 //周期任务（10ms）：收帧、判 1.2s 超时、判 500ms 确认超时
 void Vehicle_State_Poll(void){
 	can_bus_frame_struct frame;
+	can_bus_error_struct can_err;
 	uint32_t now = SYSTICK_Get_Ms();
+	uint8_t ret;
 
 	while(CAN_Bus_Receive(&frame) == CAN_BUS_OK){
 		Vehicle_State_OnFrame(&frame);
@@ -127,6 +144,9 @@ void Vehicle_State_Poll(void){
 
 	if(vehicle.can_connected){
 		if((now - vehicle.last_status_ms) > VEHICLE_STATUS_TIMEOUT_MS){
+			if(vehicle.can_timeout == 0){
+				APP_Log_Add(APP_LOG_CAN_TIMEOUT,0);
+			}
 			vehicle.can_timeout = 1;
 		}
 	}
@@ -134,14 +154,95 @@ void Vehicle_State_Poll(void){
 	if(vehicle.ack_state == VEHICLE_ACK_WAIT){
 		if((now - vehicle.ack_wait_ms) > VEHICLE_ACK_TIMEOUT_MS){
 			vehicle.ack_state = VEHICLE_ACK_TIMEOUT;
+			APP_Log_Add(APP_LOG_ACK_TIMEOUT,(uint16_t)vehicle.last_ac.seq);
 			usart_SendString(USART0,"[ac] TIMEOUT seq=");
 			usart_SendUint(USART0,vehicle.last_ac.seq);
 			usart_SendString(USART0,"\r\n");
 		}
 	}
+
+	//发送重试：50ms 一次，最多 3 次；补发成功重新进入确认等待
+	if(ac_pending_valid && ((now - ac_pending_ms) >= VEHICLE_SEND_RETRY_MS)){
+		ac_pending_tries++;
+		ret = CAN_Bus_Send(&ac_pending_frame);
+		if(ret == CAN_BUS_OK){
+			ac_pending_valid = 0;
+			vehicle.ac_retry_ok_count++;
+			Vehicle_State_Ac_Sent();
+			usart_SendString(USART0,"[ac] RETRY ok\r\n");
+		}else if(ac_pending_tries >= VEHICLE_SEND_RETRY_MAX){
+			ac_pending_valid = 0;
+			vehicle.ac_retry_fail_count++;
+			vehicle.ack_state = VEHICLE_ACK_SEND_FAIL;
+			usart_SendString(USART0,"[ac] RETRY fail=");
+			usart_SendUint(USART0,ret);
+			usart_SendString(USART0,"\r\n");
+		}else{
+			ac_pending_ms = now;
+		}
+	}
+
+	//总线错误：进入 bus-off 记录一次；硬件 128×11 隐性位后自动恢复，超 2s 未恢复则软件重初始化
+	CAN_Bus_Error_Get(&can_err);
+	vehicle.can_tec = can_err.tec;
+	vehicle.can_rec = can_err.rec;
+	vehicle.can_error_passive = can_err.error_passive;
+	vehicle.can_error_warning = can_err.error_warning;
+
+	//ACK 错误：总线上没有任何节点应答时持续出现，作为断线判据记录一次
+	if(can_err.ack_error){
+		if(vehicle.can_ack_error == 0){
+			vehicle.can_ack_error = 1;
+			vehicle.can_ackerr_count++;
+			APP_Log_Add(APP_LOG_ACKERR,(uint16_t)can_err.tec);
+			usart_SendString(USART0,"[can] ACKERR tec=");
+			usart_SendUint(USART0,can_err.tec);
+			usart_SendString(USART0," rec=");
+			usart_SendUint(USART0,can_err.rec);
+			usart_SendString(USART0,"\r\n");
+		}
+	}else{
+		vehicle.can_ack_error = 0;
+	}
+
+	if(can_err.bus_off){
+		if(vehicle.can_bus_off == 0){
+			vehicle.can_bus_off = 1;
+			vehicle.can_busoff_count++;
+			bus_off_ms = now;
+			APP_Log_Add(APP_LOG_BUSOFF,(uint16_t)can_err.tec);
+			usart_SendString(USART0,"[can] BUSOFF tec=");
+			usart_SendUint(USART0,can_err.tec);
+			usart_SendString(USART0," rec=");
+			usart_SendUint(USART0,can_err.rec);
+			usart_SendString(USART0,"\r\n");
+		}else if((now - bus_off_ms) > 200){
+			bus_off_ms = now;
+			CAN_Bus_Recover();
+			usart_SendString(USART0,"[can] software recover\r\n");
+		}
+	}else if(vehicle.can_bus_off){
+		vehicle.can_bus_off = 0;
+		vehicle.can_recover_count++;
+		usart_SendString(USART0,"[can] RECOVERED\r\n");
+	}
 }
 
-//发 0x201：序号自增，进入 500ms 等待
+//发送成功：进入 500ms 确认等待
+static void Vehicle_State_Ac_Sent(void){
+	vehicle.ac_send_ok_count++;
+	vehicle.ack_state = VEHICLE_ACK_WAIT;
+	vehicle.ack_wait_ms = SYSTICK_Get_Ms();
+	usart_SendString(USART0,"[ac] WAIT seq=");
+	usart_SendUint(USART0,vehicle.last_ac.seq);
+	usart_SendString(USART0," t=");
+	usart_SendUint(USART0,vehicle.last_ac.target_temp_x2);
+	usart_SendString(USART0," f=");
+	usart_SendUint(USART0,vehicle.last_ac.fan_speed);
+	usart_SendString(USART0,"\r\n");
+}
+
+//发 0x201：成功进入等待；邮箱忙则缓存最新帧，交给 Poll 重试
 uint8_t Vehicle_State_Send_AC(void){
 	can_bus_frame_struct frame;
 	uint8_t ret;
@@ -154,26 +255,22 @@ uint8_t Vehicle_State_Send_AC(void){
 	}
 
 	ret = CAN_Bus_Send(&frame);
-	if(ret != CAN_BUS_OK){
-		vehicle.ack_state = VEHICLE_ACK_SEND_FAIL;
-		vehicle.ac_send_fail_count++;
-		usart_SendString(USART0,"[ac] SENDFAIL ret=");
-		usart_SendUint(USART0,ret);
-		usart_SendString(USART0,"\r\n");
-		return 1;
+	if(ret == CAN_BUS_OK){
+		Vehicle_State_Ac_Sent();
+		return 0;
 	}
 
-	vehicle.ac_send_ok_count++;
-	vehicle.ack_state = VEHICLE_ACK_WAIT;
-	vehicle.ack_wait_ms = SYSTICK_Get_Ms();
-	usart_SendString(USART0,"[ac] WAIT seq=");
-	usart_SendUint(USART0,vehicle.last_ac.seq);
-	usart_SendString(USART0," t=");
-	usart_SendUint(USART0,vehicle.last_ac.target_temp_x2);
-	usart_SendString(USART0," f=");
-	usart_SendUint(USART0,vehicle.last_ac.fan_speed);
-	usart_SendString(USART0,"\r\n");
-	return 0;
+	//同类型帧合并：新帧覆盖尚未发出的旧帧
+	ac_pending_frame = frame;
+	ac_pending_valid = 1;
+	ac_pending_tries = 0;
+	ac_pending_ms = SYSTICK_Get_Ms();
+	vehicle.ack_state = VEHICLE_ACK_SEND_FAIL;
+	vehicle.ac_send_fail_count++;
+	usart_SendString(USART0,"[ac] SENDFAIL ret=");
+	usart_SendUint(USART0,ret);
+	usart_SendString(USART0," queued\r\n");
+	return 1;
 }
 
 //目标温度按 0.5℃ 步进，raw = 目标温度×2，范围 32~60；到边界返回 0

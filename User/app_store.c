@@ -1,5 +1,6 @@
 #include "app_store.h"
 #include "app_clock.h"
+#include "app_log.h"
 #include "app_settings.h"
 #include "vehicle_state.h"
 #include "systick.h"
@@ -269,6 +270,7 @@ uint8_t APP_Store_Save_Now(void){
 	target = inactive_addr;
 	ret = APP_Store_Write(target,&next);
 	if(ret != 0){
+		APP_Log_Add(APP_LOG_STORE_FAIL,ret);
 		usart_SendString(USART0,"[store] save fail=");
 		usart_SendUint(USART0,ret);
 		usart_SendString(USART0,"\r\n");
@@ -283,6 +285,7 @@ uint8_t APP_Store_Save_Now(void){
 	active_addr = target;
 	inactive_addr = (target == APP_STORE_PAGE_A) ? APP_STORE_PAGE_B : APP_STORE_PAGE_A;
 
+	APP_Log_Add(APP_LOG_STORE_SAVE,(uint16_t)store_record.seq);
 	usart_SendString(USART0,"[store] save seq=");
 	usart_SendUint(USART0,store_record.seq);
 	usart_SendString(USART0,(target == APP_STORE_PAGE_A) ? " page=A\r\n" : " page=B\r\n");
@@ -335,4 +338,9 @@ void APP_Store_Poll(void){
 
 const app_store_record_struct *APP_Store_Get(void){
 	return &store_record;
+}
+
+//当前生效的是哪一页：诊断口与诊断视图用来判断 A/B 轮换是否正常
+char APP_Store_Active_Page(void){
+	return (active_addr == APP_STORE_PAGE_A) ? 'A' : 'B';
 }

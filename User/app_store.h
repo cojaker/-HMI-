@@ -39,5 +39,6 @@ const char *APP_Store_Status_Text(void);
 uint8_t APP_Store_Save_Now(void);
 uint8_t APP_Store_Valid(void);
 const app_store_record_struct *APP_Store_Get(void);
+char APP_Store_Active_Page(void);
 
 #endif

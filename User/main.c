@@ -11,8 +11,11 @@
 #include "vehicle_state.h"
 #include "app_clock.h"
 #include "app_settings.h"
+#include "app_log.h"
 #include "alarm_manager.h"
 #include "app_store.h"
+#include "diag_port.h"
+#include "sys_monitor.h"
 #include "ui_framework.h"
 #include "ui_theme.h"
 #include "ui_page_aircon.h"
@@ -37,7 +40,11 @@ static void APP_UI_Tick(void){
 	APP_Clock_Format(buf,sizeof(buf));
 	UI_Framework_Set_Time_Text(buf);
 
-	if(v->can_timeout){
+	if(v->can_bus_off){
+		UI_Framework_Set_Status_Text("CAN 总线关闭");
+	}else if(v->can_error_passive){
+		UI_Framework_Set_Status_Text("CAN 错误被动");
+	}else if(v->can_timeout){
 		UI_Framework_Set_Status_Text("CAN 超时");
 	}else if(v->can_connected){
 		UI_Framework_Set_Status_Text("CAN 正常");
@@ -102,6 +109,9 @@ int main(void)
 {
 	uint32_t last_refresh = 0;
 	uint8_t can_ret;
+	uint8_t loop_warm = 0;
+
+	MON_Init();//最早执行：开 DWT 时基并填栈水印，后面才能算栈剩余与主循环耗时
 
 	MPU_Config();//最先执行：配好非缓存区与缓存，再访问 SDRAM
 	nvic_priority_group_set(NVIC_PRIGROUP_PRE4_SUB0);//4 位抢占优先级、0 位子优先级
@@ -109,6 +119,7 @@ int main(void)
 	KEY_Config();
 	BUZZER_Config();
 	USART_Config();
+	APP_Log_Init();
 
 	usart_SendString(USART0,"\r\n[1] usart ok\r\n");
 	usart_SendString(USART0,"[2] sysclk=");
@@ -155,7 +166,17 @@ int main(void)
 	SYSTICK_Task_Add(APP_Page_Refresh,100);//当前页数据刷新
 	SYSTICK_Task_Add(APP_Store_Poll,500);//持久化：去抖保存与定时存时间
 
+	DIAG_Init();//RS485 DIAG1：UART4 + PB4 方向控制
+	SYSTICK_Task_Add(DIAG_Poll,10);//10ms 组行与命令解析
+
 	usart_SendString(USART0,"[7] app ready\r\n");
+
+	MON_Watchdog_Start();//看门狗：2047/64 分频，约 2.18s，健康才喂
+	usart_SendString(USART0,"[8] fwdgt on, healthy feed\r\n");
+
+	APP_Log_Add(APP_LOG_BOOT,0);
+
+	MON_Reset_Loop();//初始化耗时不算进主循环统计
 
 	while(1){
 		uint32_t now = SYSTICK_Get_Ms();
@@ -165,5 +186,14 @@ int main(void)
 		}
 		SYSTICK_Task_Run();
 		APP_Key_Process();
+
+		//上电 3s 后再清一次：排除开机首帧全屏渲染，统计反映稳态
+		if((loop_warm == 0) && (MON_Uptime_S() >= 3U)){
+			loop_warm = 1;
+			MON_Reset_Loop();
+		}
+
+		MON_Poll();//DWT 时基、tick 停滞、主循环耗时
+		MON_Watchdog_Service();//只有 tick 在推进且主循环在跑才喂狗
 	}
 }

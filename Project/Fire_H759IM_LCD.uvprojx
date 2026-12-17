@@ -774,6 +774,21 @@
               <FilePath>..\User\app_store.c</FilePath>
             </File>
             <File>
+              <FileName>app_log.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\app_log.c</FilePath>
+            </File>
+            <File>
+              <FileName>sys_monitor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\sys_monitor.c</FilePath>
+            </File>
+            <File>
+              <FileName>diag_port.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\diag_port.c</FilePath>
+            </File>
+            <File>
               <FileName>can_bus.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\can_bus.c</FilePath>

@@ -11,6 +11,7 @@ static lv_obj_t *lbl_speed;
 static lv_obj_t *lbl_rpm;
 static lv_obj_t *lbl_frames;
 static lv_obj_t *lbl_frames2;
+static lv_obj_t *lbl_tx;
 static lv_obj_t *lbl_can;
 static lv_obj_t *btn_up;
 static lv_obj_t *btn_down;
@@ -64,7 +65,8 @@ void UI_Page_Vehicle_Create(void){
 	UI_Theme_Label(card_top,"rpm",408,34,UI_COLOR_MUTED);
 
 	lbl_frames = UI_Theme_Label(card_bottom,"状态帧 0",16,8,UI_COLOR_MUTED);
-	lbl_frames2 = UI_Theme_Label(card_bottom,"速度帧 0",16,44,UI_COLOR_MUTED);
+	lbl_frames2 = UI_Theme_Label(card_bottom,"速度帧 0",140,8,UI_COLOR_MUTED);
+	lbl_tx = UI_Theme_Label(card_bottom,"TX 0/0/0",16,44,UI_COLOR_MUTED);
 	lbl_can = UI_Theme_Label(card_bottom,"CAN 等待",250,8,UI_COLOR_WARN);
 
 	btn_up = UI_Theme_Button(card_bottom,250,42,96,40,"加速");
@@ -97,8 +99,18 @@ void UI_Page_Vehicle_Refresh(void){
 
 	UI_Theme_Set_Text_Fmt(lbl_frames,"状态帧 %u",(unsigned)v->body_rx_count);
 	UI_Theme_Set_Text_Fmt(lbl_frames2,"速度帧 %u",(unsigned)v->drive_rx_count);
+	UI_Theme_Set_Text_Fmt(lbl_tx,"TX %u/%u/%u",(unsigned)v->ac_send_ok_count,
+		(unsigned)v->ac_send_fail_count,(unsigned)v->ac_retry_ok_count);
 
-	if(v->can_timeout){
+	if(v->can_bus_off){
+		UI_Theme_Set_Text_Fmt(lbl_can,"总线关闭 %u/%u",
+			(unsigned)v->can_tec,(unsigned)v->can_rec);
+		can_color = UI_COLOR_DANGER;
+	}else if(v->can_error_passive){
+		UI_Theme_Set_Text_Fmt(lbl_can,"错误被动 %u/%u",
+			(unsigned)v->can_tec,(unsigned)v->can_rec);
+		can_color = UI_COLOR_WARN;
+	}else if(v->can_timeout){
 		UI_Theme_Set_Text(lbl_can,"CAN 超时");
 		can_color = UI_COLOR_DANGER;
 	}else if(v->can_connected){
